@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <!-- Deep obsidian cinema backdrop -->
+    <path android:pathData="M0,0h320v180h-320z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="320"
+                android:endY="180"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#191D2E" android:offset="0" />
+                <item android:color="#0E1018" android:offset="0.55" />
+                <item android:color="#0A0B0F" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Ambient radial light glow -->
+    <path android:pathData="M60,10 A90,90 0 1,0 240,170 A90,90 0 1,0 60,10 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="115"
+                android:centerY="90"
+                android:gradientRadius="110"
+                android:type="radial">
+                <item android:color="#33D4FF52" android:offset="0" />
+                <item android:color="#1438E8E1" android:offset="0.55" />
+                <item android:color="#000A0B0F" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Solstice cinema mark -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M115,52 A38,38 0 1,0 115,128 A38,38 0 1,0 115,52 Z"
+        android:strokeWidth="5"
+        android:strokeColor="#D4FF52" />
+    <path
+        android:fillColor="#D4FF52"
+        android:pathData="M105,70 L137,90 L105,110 Z" />
+    <!-- Geometric light bars suggesting SOLSTICE wordmark & beam -->
+    <path
+        android:fillColor="#F5F7FA"
+        android:pathData="M174,74 L256,74 L256,82 L174,82 Z" />
+    <path
+        android:fillColor="#D4FF52"
+        android:pathData="M174,94 L232,94 L232,100 L174,100 Z" />
+    <path
+        android:fillColor="#38E8E1"
+        android:pathData="M174,108 L214,108 L214,113 L174,113 Z" />
+</vector>

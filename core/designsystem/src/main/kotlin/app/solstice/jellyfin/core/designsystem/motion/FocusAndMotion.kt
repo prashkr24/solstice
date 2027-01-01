@@ -235,12 +235,17 @@ fun Modifier.solsticeFocusGroup(
 class SolsticePivotBringIntoViewSpec(
     private val parentFraction: Float = 0.32f,
     private val childFraction: Float = 0f,
+    private val shouldPinToTop: (offset: Float, size: Float, containerSize: Float) -> Boolean = { _, _, _ -> false },
+    private val pinnedScrollDistance: () -> Float = { 0f },
 ) : BringIntoViewSpec {
     override fun calculateScrollDistance(
         offset: Float,
         size: Float,
         containerSize: Float,
     ): Float {
+        if (shouldPinToTop(offset, size, containerSize)) {
+            return pinnedScrollDistance()
+        }
         val leadingEdgeOfItemRequestingFocus = offset
         val trailingEdgeOfItemRequestingFocus = offset + size
         val sizeOfItemRequestingFocus = kotlin.math.abs(
@@ -269,9 +274,17 @@ class SolsticePivotBringIntoViewSpec(
 @Composable
 fun ProvideSolsticePivotScroll(
     parentFraction: Float = 0.32f,
+    shouldPinToTop: (offset: Float, size: Float, containerSize: Float) -> Boolean = { _, _, _ -> false },
+    pinnedScrollDistance: () -> Float = { 0f },
     content: @Composable () -> Unit,
 ) {
-    val spec = remember(parentFraction) { SolsticePivotBringIntoViewSpec(parentFraction = parentFraction) }
+    val spec = remember(parentFraction, shouldPinToTop, pinnedScrollDistance) {
+        SolsticePivotBringIntoViewSpec(
+            parentFraction = parentFraction,
+            shouldPinToTop = shouldPinToTop,
+            pinnedScrollDistance = pinnedScrollDistance,
+        )
+    }
     CompositionLocalProvider(
         androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec,
         content = content,

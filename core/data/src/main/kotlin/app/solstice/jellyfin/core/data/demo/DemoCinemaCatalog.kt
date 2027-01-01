@@ -59,12 +59,12 @@ object DemoCinemaCatalog {
     const val LIB_COLLECTIONS_ID = "demo-lib-collections"
     const val LIB_PLAYLISTS_ID = "demo-lib-playlists"
 
-    private const val STREAM_BBB = "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
-    private const val STREAM_SINTEL = "https://storage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4"
-    private const val STREAM_TEARS = "https://storage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4"
-    private const val STREAM_ELEPHANT = "https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4"
-    private const val STREAM_BLAZES = "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
-    private const val STREAM_ESCAPES = "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4"
+    private const val STREAM_BBB = "https://storage.googleapis.com/shaka-demo-assets/bbb-dark-truths-hls/hls.m3u8"
+    private const val STREAM_SINTEL = "https://storage.googleapis.com/shaka-demo-assets/angel-one-hls/hls.m3u8"
+    private const val STREAM_TEARS = "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
+    private const val STREAM_ELEPHANT = "https://media.w3.org/2010/05/sintel/trailer.mp4"
+    private const val STREAM_BLAZES = "https://media.w3.org/2010/05/bunny/trailer.mp4"
+    private const val STREAM_ESCAPES = "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8"
 
     private const val IMG_SINTEL = "https://picsum.photos/seed/solstice-sintel/1280/720.jpg"
     private const val IMG_TEARS = "https://picsum.photos/seed/solstice-tears-of-steel/1280/720.jpg"
@@ -187,7 +187,7 @@ object DemoCinemaCatalog {
         val main = MediaSourceInfo(
             id = "$idPrefix-4k",
             name = if (is4k) "2160p Remux · HEVC · TrueHD Atmos" else "1080p Bluray · H.264 · EAC3 5.1",
-            container = "mp4",
+            container = if (streamUrl.contains(".m3u8", ignoreCase = true)) "hls" else "mp4",
             path = streamUrl,
             sizeBytes = if (is4k) 42_800_000_000L else 12_400_000_000L,
             bitRateBps = if (is4k) 68_400_000 else 18_500_000,

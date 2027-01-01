@@ -46,13 +46,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -175,6 +179,10 @@ fun HomeScreen(
     val appearance = state.preferences.appearance
     val listState = rememberLazyListState()
     val heroPrimaryFocus = remember { FocusRequester() }
+    val heroFocusHolder = remember { HeroFocusHolder() }
+    var isHeroFocused by remember { mutableStateOf(false) }
+    val hasHero = state.heroItems.isNotEmpty()
+    val heroPinHeightPx = with(LocalDensity.current) { 404.dp.toPx() }
 
     val scrolledPastHero by remember {
         derivedStateOf {
@@ -186,9 +194,22 @@ fun HomeScreen(
         onScrolledPastHeroChanged?.invoke(scrolledPastHero)
     }
 
-    LaunchedEffect(layoutInfo.isTv, state.heroItems.isNotEmpty()) {
-        if (layoutInfo.isTv && state.heroItems.isNotEmpty()) {
+    LaunchedEffect(layoutInfo.isTv, hasHero) {
+        if (layoutInfo.isTv && hasHero) {
+            heroFocusHolder.focused = true
+            isHeroFocused = true
             runCatching { heroPrimaryFocus.requestFocus() }
+        }
+    }
+
+    // Whenever focus returns to the Hero stage from a lower shelf, anchor LazyColumn back to (0, 0)
+    LaunchedEffect(layoutInfo.isTv, isHeroFocused) {
+        if (
+            layoutInfo.isTv &&
+            isHeroFocused &&
+            (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0)
+        ) {
+            listState.animateScrollToItem(0, 0)
         }
     }
 
@@ -226,6 +247,10 @@ fun HomeScreen(
                             items = heroProjections,
                             topContentInset = topChromeInset,
                             primaryActionFocusRequester = heroPrimaryFocus,
+                            modifier = Modifier.onFocusChanged { focusState ->
+                                heroFocusHolder.focused = focusState.hasFocus
+                                isHeroFocused = focusState.hasFocus
+                            },
                             onActiveItemChanged = { active ->
                                 onFocusedBackdropChanged(active.backdropUrl)
                             },
@@ -353,7 +378,33 @@ fun HomeScreen(
         }
 
         if (layoutInfo.isTv) {
-            ProvideSolsticePivotScroll(parentFraction = 0.32f) {
+            val shouldPinHeroToTop = remember(listState, hasHero, heroPinHeightPx) {
+                { offset: Float, size: Float, _: Float ->
+                    hasHero && (
+                        heroFocusHolder.focused ||
+                            (
+                                listState.firstVisibleItemIndex == 0 &&
+                                    listState.firstVisibleItemScrollOffset == 0 &&
+                                    offset >= 0f &&
+                                    (offset + size) <= heroPinHeightPx
+                                )
+                        )
+                }
+            }
+            val heroPinnedScroll = remember(listState) {
+                {
+                    if (listState.firstVisibleItemIndex == 0) {
+                        -listState.firstVisibleItemScrollOffset.toFloat()
+                    } else {
+                        0f
+                    }
+                }
+            }
+            ProvideSolsticePivotScroll(
+                parentFraction = 0.32f,
+                shouldPinToTop = shouldPinHeroToTop,
+                pinnedScrollDistance = heroPinnedScroll,
+            ) {
                 feedContent()
             }
         } else {
@@ -550,26 +601,32 @@ private fun QuickDiscoveryHubStrip(
         ),
     )
 
-    LazyRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .solsticeFocusGroup(),
-        contentPadding = PaddingValues(
-            horizontal = layoutInfo.horizontalSafePadding,
-            vertical = 8.dp,
-        ),
-        horizontalArrangement = Arrangement.spacedBy(if (layoutInfo.isTv) 12.dp else 10.dp),
-    ) {
-        items(tiles, key = { it.id }) { tile ->
-            SolsticeDiscoveryTile(
-                title = tile.title,
-                icon = tile.icon,
-                accentHue = tile.hue,
-                tiltRight = tile.tiltRight,
-                onClick = tile.onClick,
-            )
+    ProvideSolsticePivotScroll(parentFraction = 0.24f) {
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .solsticeFocusGroup(),
+            contentPadding = PaddingValues(
+                horizontal = layoutInfo.horizontalSafePadding,
+                vertical = 8.dp,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(if (layoutInfo.isTv) 12.dp else 10.dp),
+        ) {
+            items(tiles, key = { it.id }) { tile ->
+                SolsticeDiscoveryTile(
+                    title = tile.title,
+                    icon = tile.icon,
+                    accentHue = tile.hue,
+                    tiltRight = tile.tiltRight,
+                    onClick = tile.onClick,
+                )
+            }
         }
     }
+}
+
+private class HeroFocusHolder {
+    var focused: Boolean = false
 }
 
 private data class HubTileSpec(
@@ -642,92 +699,94 @@ private fun HomeShelfSection(
             val wideWidth = if (layoutInfo.isTv) 252.dp else 224.dp
             val squareWidth = if (layoutInfo.isTv) 152.dp else 136.dp
 
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .solsticeFocusGroup(),
-                contentPadding = PaddingValues(
-                    horizontal = layoutInfo.horizontalSafePadding,
-                    vertical = 10.dp,
-                ),
-                horizontalArrangement = Arrangement.spacedBy(SolsticeTheme.spacing.cardGap),
-            ) {
-                items(
-                    items = rowData.items,
-                    key = { "${spec.id}_${it.id}" },
-                ) { item ->
-                    val onActivate: () -> Unit = {
-                        if (isContinueRow && clickToPlayContinue) {
-                            onPlayItem(
-                                item.id,
-                                item.userData.playbackPositionMs.takeIf { it > 0L && !item.userData.played },
-                            )
-                        } else if (item.type == MediaType.LIVE_TV_CHANNEL) {
-                            onPlayItem(item.id, null)
-                        } else {
-                            onItemClick(item.id, item.type)
-                        }
-                    }
-
-                    val onCardFocus: (Boolean) -> Unit = { focused ->
-                        if (focused) {
-                            onFocusBackdrop(item.backdropImageUrl ?: item.thumbImageUrl ?: item.primaryImageUrl)
-                        }
-                    }
-
-                    when {
-                        useWideCard -> {
-                            val titleText = if (item.type == MediaType.EPISODE && !item.seriesName.isNullOrBlank()) {
-                                item.seriesName!!
+            ProvideSolsticePivotScroll(parentFraction = 0.24f) {
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .solsticeFocusGroup(),
+                    contentPadding = PaddingValues(
+                        horizontal = layoutInfo.horizontalSafePadding,
+                        vertical = 10.dp,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(SolsticeTheme.spacing.cardGap),
+                ) {
+                    items(
+                        items = rowData.items,
+                        key = { "${spec.id}_${it.id}" },
+                    ) { item ->
+                        val onActivate: () -> Unit = {
+                            if (isContinueRow && clickToPlayContinue) {
+                                onPlayItem(
+                                    item.id,
+                                    item.userData.playbackPositionMs.takeIf { it > 0L && !item.userData.played },
+                                )
+                            } else if (item.type == MediaType.LIVE_TV_CHANNEL) {
+                                onPlayItem(item.id, null)
                             } else {
-                                item.name
+                                onItemClick(item.id, item.type)
                             }
-                            val subText = if (item.type == MediaType.EPISODE) {
-                                listOfNotNull(formatEpisodeCode(item), item.name).joinToString(" · ")
-                            } else {
-                                item.toSolsticeCardSubtitle()
+                        }
+
+                        val onCardFocus: (Boolean) -> Unit = { focused ->
+                            if (focused) {
+                                onFocusBackdrop(item.backdropImageUrl ?: item.thumbImageUrl ?: item.primaryImageUrl)
                             }
-                            SolsticeBackdropCard(
-                                title = titleText,
-                                subtitle = subText.takeIf { spec.viewOptions.showTitles },
-                                imageUrl = item.thumbImageUrl ?: item.backdropImageUrl ?: item.primaryImageUrl,
-                                badgeTopStart = if (isLiveRow) {
-                                    item.channelNumber?.let { "CH $it" } ?: "ON NOW"
+                        }
+
+                        when {
+                            useWideCard -> {
+                                val titleText = if (item.type == MediaType.EPISODE && !item.seriesName.isNullOrBlank()) {
+                                    item.seriesName!!
                                 } else {
-                                    formatEpisodeCode(item)
-                                },
-                                badgeTopEnd = formatRemainingRuntime(item),
-                                isLive = isLiveRow,
-                                progress = item.progressFraction.takeIf { it > 0.01f && !item.userData.played },
-                                cardWidth = wideWidth,
-                                onClick = onActivate,
-                                onLongClick = { onLongPressItem(item) },
-                                onFocusChanged = onCardFocus,
-                            )
-                        }
+                                    item.name
+                                }
+                                val subText = if (item.type == MediaType.EPISODE) {
+                                    listOfNotNull(formatEpisodeCode(item), item.name).joinToString(" · ")
+                                } else {
+                                    item.toSolsticeCardSubtitle()
+                                }
+                                SolsticeBackdropCard(
+                                    title = titleText,
+                                    subtitle = subText.takeIf { spec.viewOptions.showTitles },
+                                    imageUrl = item.thumbImageUrl ?: item.backdropImageUrl ?: item.primaryImageUrl,
+                                    badgeTopStart = if (isLiveRow) {
+                                        item.channelNumber?.let { "CH $it" } ?: "ON NOW"
+                                    } else {
+                                        formatEpisodeCode(item)
+                                    },
+                                    badgeTopEnd = formatRemainingRuntime(item),
+                                    isLive = isLiveRow,
+                                    progress = item.progressFraction.takeIf { it > 0.01f && !item.userData.played },
+                                    cardWidth = wideWidth,
+                                    onClick = onActivate,
+                                    onLongClick = { onLongPressItem(item) },
+                                    onFocusChanged = onCardFocus,
+                                )
+                            }
 
-                        useSquareCard || item.type == MediaType.MUSIC_ALBUM || item.type == MediaType.AUDIO -> {
-                            SolsticeSquareCard(
-                                title = item.name,
-                                subtitle = item.toSolsticeCardSubtitle().takeIf { spec.viewOptions.showTitles },
-                                imageUrl = item.primaryImageUrl ?: item.thumbImageUrl,
-                                cardWidth = squareWidth,
-                                onClick = onActivate,
-                                onLongClick = { onLongPressItem(item) },
-                            )
-                        }
+                            useSquareCard || item.type == MediaType.MUSIC_ALBUM || item.type == MediaType.AUDIO -> {
+                                SolsticeSquareCard(
+                                    title = item.name,
+                                    subtitle = item.toSolsticeCardSubtitle().takeIf { spec.viewOptions.showTitles },
+                                    imageUrl = item.primaryImageUrl ?: item.thumbImageUrl,
+                                    cardWidth = squareWidth,
+                                    onClick = onActivate,
+                                    onLongClick = { onLongPressItem(item) },
+                                )
+                            }
 
-                        else -> {
-                            SolsticePosterCard(
-                                title = item.name,
-                                subtitle = item.toSolsticeCardSubtitle().takeIf { spec.viewOptions.showTitles },
-                                imageUrl = item.primaryImageUrl ?: item.thumbImageUrl ?: item.backdropImageUrl,
-                                badges = item.toSolsticeCardBadges(badgeConfig),
-                                cardWidth = posterWidth,
-                                onClick = onActivate,
-                                onLongClick = { onLongPressItem(item) },
-                                onFocusChanged = onCardFocus,
-                            )
+                            else -> {
+                                SolsticePosterCard(
+                                    title = item.name,
+                                    subtitle = item.toSolsticeCardSubtitle().takeIf { spec.viewOptions.showTitles },
+                                    imageUrl = item.primaryImageUrl ?: item.thumbImageUrl ?: item.backdropImageUrl,
+                                    badges = item.toSolsticeCardBadges(badgeConfig),
+                                    cardWidth = posterWidth,
+                                    onClick = onActivate,
+                                    onLongClick = { onLongPressItem(item) },
+                                    onFocusChanged = onCardFocus,
+                                )
+                            }
                         }
                     }
                 }

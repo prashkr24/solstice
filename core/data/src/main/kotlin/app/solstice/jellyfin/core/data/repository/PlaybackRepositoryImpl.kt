@@ -79,18 +79,24 @@ class PlaybackRepositoryImpl @Inject constructor(
                 ?: DemoCinemaCatalog.movies.first().mediaSources.first()
             val resolvedAudio = audioStreamIndex ?: saved?.audioStreamIndex ?: chosenSource.defaultAudioStreamIndex
             val resolvedSub = subtitleStreamIndex ?: saved?.subtitleStreamIndex ?: chosenSource.defaultSubtitleStreamIndex
+            val resolvedUrl = chosenSource.path.orEmpty().ifBlank {
+                DemoCinemaCatalog.movies.first().mediaSources.first().path.orEmpty()
+            }
+            val resolvedMimeType = when {
+                resolvedUrl.contains(".m3u8", ignoreCase = true) -> "application/x-mpegURL"
+                resolvedUrl.contains(".mpd", ignoreCase = true) -> "application/dash+xml"
+                else -> "video/mp4"
+            }
             return@withContext AppResult.Success(
                 StreamChoice(
                     itemId = itemId,
                     mediaSource = chosenSource,
-                    streamUrl = chosenSource.path.orEmpty().ifBlank {
-                        DemoCinemaCatalog.movies.first().mediaSources.first().path.orEmpty()
-                    },
+                    streamUrl = resolvedUrl,
                     playMethod = if (forceTranscode) PlayMethod.TRANSCODE else PlayMethod.DIRECT_PLAY,
                     playSessionId = "demo-session-$itemId",
                     audioStreamIndex = resolvedAudio,
                     subtitleStreamIndex = resolvedSub,
-                    mimeType = "video/mp4",
+                    mimeType = resolvedMimeType,
                 ),
             )
         }

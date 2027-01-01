@@ -106,6 +106,16 @@ fun SolsticeDiscoveryTile(
     Row(
         modifier = modifier
             .height(tileHeight)
+            .solsticeTvFocusable(
+                shape = shape,
+                onClick = onClick,
+                focusedScale = 1.04f,
+                ringWidth = 2.5.dp,
+                ringGap = 2.dp,
+                ringColor = accentHue,
+                role = Role.Button,
+                interactionSource = interactionSource,
+            )
             .clip(shape)
             .background(
                 brush = Brush.linearGradient(
@@ -119,19 +129,9 @@ fun SolsticeDiscoveryTile(
                 shape = shape,
             )
             .border(1.dp, borderColor, shape)
-            .solsticeTvFocusable(
-                shape = shape,
-                onClick = onClick,
-                focusedScale = 1.04f,
-                ringWidth = 2.dp,
-                ringGap = 1.5.dp,
-                ringColor = accentHue,
-                role = Role.Button,
-                interactionSource = interactionSource,
-            )
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Box(
             modifier = Modifier
@@ -235,17 +235,19 @@ fun SolsticePosterCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
-                .clip(coverShape)
-                .background(colorScheme.surfaceContainerHigh, coverShape)
                 .solsticeTvFocusable(
                     shape = coverShape,
                     onClick = onClick,
                     onLongClick = onLongClick,
                     onFocusChanged = onFocusChanged,
                     focusedScale = SolsticeMotion.TvCardFocusScale,
+                    ringWidth = 2.5.dp,
+                    ringGap = 2.dp,
                     role = Role.Button,
                     interactionSource = interactionSource,
-                ),
+                )
+                .clip(coverShape)
+                .background(colorScheme.surfaceContainerHigh, coverShape),
         ) {
             if (!imageUrl.isNullOrBlank()) {
                 AsyncImage(
@@ -477,17 +479,19 @@ fun SolsticeBackdropCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(shape)
-                .background(colorScheme.surfaceContainerHigh, shape)
                 .solsticeTvFocusable(
                     shape = shape,
                     onClick = onClick,
                     onLongClick = onLongClick,
                     onFocusChanged = onFocusChanged,
                     focusedScale = 1.05f,
+                    ringWidth = 2.5.dp,
+                    ringGap = 2.dp,
                     role = Role.Button,
                     interactionSource = interactionSource,
-                ),
+                )
+                .clip(shape)
+                .background(colorScheme.surfaceContainerHigh, shape),
         ) {
             if (!imageUrl.isNullOrBlank()) {
                 AsyncImage(
@@ -642,9 +646,6 @@ fun SolsticePersonCard(
         Box(
             modifier = Modifier
                 .size(avatarSize)
-                .clip(CircleShape)
-                .background(colorScheme.surfaceContainerHigh, CircleShape)
-                .border(1.dp, extended.posterInnerRim, CircleShape)
                 .solsticeTvFocusable(
                     shape = CircleShape,
                     onClick = onClick,
@@ -653,7 +654,10 @@ fun SolsticePersonCard(
                     ringGap = 2.dp,
                     role = Role.Button,
                     interactionSource = interactionSource,
-                ),
+                )
+                .clip(CircleShape)
+                .background(colorScheme.surfaceContainerHigh, CircleShape)
+                .border(1.dp, extended.posterInnerRim, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             if (!imageUrl.isNullOrBlank()) {
@@ -723,17 +727,19 @@ fun SolsticeSquareCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(shape)
-                .background(colorScheme.surfaceContainerHigh, shape)
-                .border(1.dp, extended.posterInnerRim, shape)
                 .solsticeTvFocusable(
                     shape = shape,
                     onClick = onClick,
                     onLongClick = onLongClick,
                     focusedScale = 1.06f,
+                    ringWidth = 2.5.dp,
+                    ringGap = 2.dp,
                     role = Role.Button,
                     interactionSource = interactionSource,
-                ),
+                )
+                .clip(shape)
+                .background(colorScheme.surfaceContainerHigh, shape)
+                .border(1.dp, extended.posterInnerRim, shape),
         ) {
             if (!imageUrl.isNullOrBlank()) {
                 AsyncImage(

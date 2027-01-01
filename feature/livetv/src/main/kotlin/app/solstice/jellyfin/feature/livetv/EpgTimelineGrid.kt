@@ -361,7 +361,7 @@ fun EpgTimelineGuideContent(
                     onCancelSeriesTimer = { seriesId -> onCancelSeriesTimer(seriesId) },
                     onToggleFavoriteChannel = { onToggleFavoriteChannel(selected.channel.id) },
                     compact = true,
-                    modifier = Modifier.padding(horizontal = 12.dp),
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
                 )
             }
         }
@@ -882,6 +882,100 @@ fun FocusedProgramDetailBanner(
     val category = program.effectiveCategory()
     val categoryColor = programCategoryColor(category)
     val shape = RoundedCornerShape(16.dp)
+
+    if (compact) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(
+                    Brush.horizontalGradient(
+                        colors = listOf(
+                            categoryColor.copy(alpha = 0.16f),
+                            colorScheme.surfaceContainerLow,
+                        ),
+                    ),
+                    shape,
+                )
+                .border(1.dp, extended.glassBorder, shape)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (isAiring) {
+                        PulsingLiveDot(dotSize = 6.dp)
+                    }
+                    Text(
+                        text = buildString {
+                            if (!channel.number.isNullOrBlank()) append("${channel.number} · ")
+                            append(channel.name)
+                        },
+                        style = SolsticeTheme.typography.labelLarge,
+                        color = colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = formatEpgRange(program.startEpochMs, program.endEpochMs),
+                        style = SolsticeTheme.typography.labelMedium,
+                        color = colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+                Text(
+                    text = buildString {
+                        append(program.title)
+                        if (!program.episodeTitle.isNullOrBlank()) {
+                            append(" — ${program.episodeTitle}")
+                        }
+                    },
+                    style = SolsticeTheme.typography.titleMedium,
+                    color = colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().solsticeFocusGroup(),
+            ) {
+                SolsticePrimaryPillButton(
+                    text = "Watch",
+                    icon = Icons.Rounded.PlayArrow,
+                    onClick = onWatchNow,
+                    height = 42.dp,
+                )
+                if (!program.isPlaceholderGap) {
+                    val activeTimerId = program.timerId
+                    if (activeTimerId != null) {
+                        SolsticeGlassPillButton(
+                            text = "Cancel",
+                            icon = Icons.Rounded.Cancel,
+                            active = true,
+                            enabled = !isBusy,
+                            onClick = { onCancelTimer(activeTimerId) },
+                            height = 42.dp,
+                        )
+                    } else {
+                        SolsticeGlassPillButton(
+                            text = "Record",
+                            icon = Icons.Rounded.FiberManualRecord,
+                            enabled = !isBusy,
+                            onClick = onRecordOnce,
+                            height = 42.dp,
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
 
     Row(
         modifier = modifier

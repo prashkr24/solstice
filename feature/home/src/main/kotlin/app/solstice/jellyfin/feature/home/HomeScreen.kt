@@ -178,7 +178,7 @@ fun HomeScreen(
 
     val scrolledPastHero by remember {
         derivedStateOf {
-            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 140
+            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 36
         }
     }
 
@@ -550,42 +550,24 @@ private fun QuickDiscoveryHubStrip(
         ),
     )
 
-    if (layoutInfo.isTv) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = layoutInfo.horizontalSafePadding)
-                .solsticeFocusGroup(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            tiles.forEach { tile ->
-                SolsticeDiscoveryTile(
-                    title = tile.title,
-                    icon = tile.icon,
-                    accentHue = tile.hue,
-                    tiltRight = tile.tiltRight,
-                    onClick = tile.onClick,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-    } else {
-        LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .solsticeFocusGroup(),
-            contentPadding = PaddingValues(horizontal = layoutInfo.horizontalSafePadding),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            items(tiles, key = { it.id }) { tile ->
-                SolsticeDiscoveryTile(
-                    title = tile.title,
-                    icon = tile.icon,
-                    accentHue = tile.hue,
-                    tiltRight = tile.tiltRight,
-                    onClick = tile.onClick,
-                )
-            }
+    LazyRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .solsticeFocusGroup(),
+        contentPadding = PaddingValues(
+            horizontal = layoutInfo.horizontalSafePadding,
+            vertical = 8.dp,
+        ),
+        horizontalArrangement = Arrangement.spacedBy(if (layoutInfo.isTv) 12.dp else 10.dp),
+    ) {
+        items(tiles, key = { it.id }) { tile ->
+            SolsticeDiscoveryTile(
+                title = tile.title,
+                icon = tile.icon,
+                accentHue = tile.hue,
+                tiltRight = tile.tiltRight,
+                onClick = tile.onClick,
+            )
         }
     }
 }
@@ -664,7 +646,10 @@ private fun HomeShelfSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .solsticeFocusGroup(),
-                contentPadding = PaddingValues(horizontal = layoutInfo.horizontalSafePadding),
+                contentPadding = PaddingValues(
+                    horizontal = layoutInfo.horizontalSafePadding,
+                    vertical = 10.dp,
+                ),
                 horizontalArrangement = Arrangement.spacedBy(SolsticeTheme.spacing.cardGap),
             ) {
                 items(
@@ -781,7 +766,10 @@ private fun MyLibrariesShelf(
             modifier = Modifier
                 .fillMaxWidth()
                 .solsticeFocusGroup(),
-            contentPadding = PaddingValues(horizontal = layoutInfo.horizontalSafePadding),
+            contentPadding = PaddingValues(
+                horizontal = layoutInfo.horizontalSafePadding,
+                vertical = 10.dp,
+            ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(libraries, key = { it.id }) { lib ->

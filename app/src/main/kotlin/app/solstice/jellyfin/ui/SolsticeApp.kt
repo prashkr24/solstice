@@ -279,8 +279,8 @@ private fun SolsticeMainShell(
     val isHomeRoute = currentDestination?.hasRoute<AppRoute.Home>() == true
     val topInset = when {
         !useTopGlassBar -> 0.dp
-        layoutInfo.isTv -> 68.dp
-        else -> 64.dp
+        layoutInfo.isTv -> 74.dp
+        else -> 68.dp
     }
     val bottomInset = when {
         useBottomMobileBar -> 72.dp

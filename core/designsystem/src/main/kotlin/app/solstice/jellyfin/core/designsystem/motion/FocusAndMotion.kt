@@ -132,7 +132,7 @@ fun Modifier.solsticeTvFocusable(
 
     val animatedHaloColor by animateColorAsState(
         targetValue = if (isFocused && enabled && showGlowHalo) {
-            activeRingColor.copy(alpha = 0.28f)
+            activeRingColor.copy(alpha = 0.36f)
         } else {
             Color.Transparent
         },

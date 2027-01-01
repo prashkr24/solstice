@@ -163,9 +163,9 @@ fun SolsticeHeroStage(
     }
 
     val resolvedHeight = heroHeight ?: when {
-        layoutInfo.isTv -> 372.dp
-        layoutInfo.isTablet -> 410.dp
-        layoutInfo.isLandscape -> 320.dp
+        layoutInfo.isTv -> 396.dp
+        layoutInfo.isTablet -> 416.dp
+        layoutInfo.isLandscape -> 352.dp
         else -> 490.dp
     }
 
@@ -306,17 +306,17 @@ private fun PanoramicHeroStageContent(
                 ),
         )
 
-        // Left Editorial Copy & Actions (52% column)
+        // Left Editorial Copy & Actions (50% column anchored strictly below top chrome bar)
         Column(
             modifier = Modifier
                 .fillMaxHeight()
-                .fillMaxWidth(0.55f)
+                .fillMaxWidth(0.50f)
                 .padding(
                     start = layoutInfo.horizontalSafePadding,
-                    top = topContentInset + 12.dp,
-                    bottom = 26.dp,
+                    top = topContentInset + 18.dp,
+                    bottom = 24.dp,
                 ),
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
             AnimatedContent(
                 targetState = activeItem,
@@ -331,10 +331,10 @@ private fun PanoramicHeroStageContent(
                 },
                 label = "HeroCopyTransition",
             ) { item ->
-                Column(modifier = Modifier.widthIn(max = 460.dp)) {
+                Column(modifier = Modifier.widthIn(max = 430.dp)) {
                     ProjectorBeamEyebrow(text = item.eyebrow)
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     if (!item.logoUrl.isNullOrBlank()) {
                         AsyncImage(
@@ -343,8 +343,8 @@ private fun PanoramicHeroStageContent(
                             contentScale = ContentScale.Fit,
                             alignment = Alignment.CenterStart,
                             modifier = Modifier
-                                .height(if (layoutInfo.isTv) 88.dp else 72.dp)
-                                .widthIn(max = 360.dp),
+                                .height(if (layoutInfo.isTv) 80.dp else 64.dp)
+                                .widthIn(max = 340.dp),
                         )
                     } else {
                         Text(
@@ -356,7 +356,7 @@ private fun PanoramicHeroStageContent(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     HeroMetadataStrip(
                         rating = item.rating,
@@ -368,7 +368,7 @@ private fun PanoramicHeroStageContent(
                     )
 
                     if (!item.overview.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = item.overview,
                             style = SolsticeTheme.typography.bodyLarge,
@@ -379,8 +379,6 @@ private fun PanoramicHeroStageContent(
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.height(18.dp))
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -406,32 +404,32 @@ private fun PanoramicHeroStageContent(
             }
         }
 
-        // Bottom-Right Filmstrip Thumbnail Reel (`afterlight.stream` .reel)
+        // Bottom-Right Filmstrip Thumbnail Reel (`afterlight.stream` .reel) sized for >= 48dp clearance from CTA row
         if (items.size > 1) {
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = layoutInfo.horizontalSafePadding, bottom = 28.dp),
+                    .padding(end = layoutInfo.horizontalSafePadding, bottom = 26.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 MorphingPlayPauseButton(
                     isPlaying = isPlaying,
                     onToggle = onToggleAutoPlay,
-                    size = 36.dp,
+                    size = 32.dp,
                 )
 
                 // Tabular slide counter `01 / 06` with skewed divider
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
                         text = "%02d".format(activeIndex + 1),
                         style = SolsticeTheme.typography.labelLarge,
                         color = colorScheme.onBackground,
                     )
-                    Canvas(modifier = Modifier.size(width = 6.dp, height = 13.dp)) {
+                    Canvas(modifier = Modifier.size(width = 5.dp, height = 12.dp)) {
                         drawLine(
                             color = Color.White.copy(alpha = 0.45f),
                             start = Offset(size.width, 0f),
@@ -446,7 +444,7 @@ private fun PanoramicHeroStageContent(
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items.forEachIndexed { idx, slide ->
                         HeroFilmstripThumb(
                             imageUrl = slide.thumbnailUrl ?: slide.backdropUrl,
@@ -454,7 +452,7 @@ private fun PanoramicHeroStageContent(
                             isActive = idx == activeIndex,
                             progress = if (idx == activeIndex) slideProgress else 0f,
                             onClick = { onSelectIndex(idx) },
-                            thumbWidth = if (layoutInfo.isTv) 72.dp else 62.dp,
+                            thumbWidth = if (layoutInfo.isTv) 48.dp else 40.dp,
                         )
                     }
                 }

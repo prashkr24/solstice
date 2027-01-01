@@ -232,14 +232,14 @@ internal fun LiveTvScreenContent(
                     .padding(horizontal = layoutInfo.horizontalSafePadding)
                     .solsticeFocusGroup(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (layoutInfo.isCompactPhone) 8.dp else 12.dp),
             ) {
-                if (onNavigateBack != null && !layoutInfo.isTv) {
+                if (onNavigateBack != null && !layoutInfo.isTv && !layoutInfo.isCompactPhone) {
                     SolsticeCircularGlassIconButton(
                         icon = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Back",
                         onClick = onNavigateBack,
-                        size = 44.dp,
+                        size = 42.dp,
                     )
                 }
 
@@ -247,7 +247,7 @@ internal fun LiveTvScreenContent(
                     SolsticeSectionHeader(
                         title = "Live TV",
                         accentPeriod = true,
-                        liveBadgeText = if (uiState.activeRecordingsCount > 0) {
+                        liveBadgeText = if (uiState.activeRecordingsCount > 0 && !layoutInfo.isCompactPhone) {
                             "LIVE · ${uiState.activeRecordingsCount} REC"
                         } else {
                             "LIVE"
@@ -256,25 +256,27 @@ internal fun LiveTvScreenContent(
                     )
                 }
 
-                Text(
-                    text = formatEpgTime(uiState.nowEpochMs),
-                    style = SolsticeTheme.typography.labelLarge,
-                    color = colorScheme.onSurfaceVariant,
-                )
+                if (!layoutInfo.isCompactPhone) {
+                    Text(
+                        text = formatEpgTime(uiState.nowEpochMs),
+                        style = SolsticeTheme.typography.labelLarge,
+                        color = colorScheme.onSurfaceVariant,
+                    )
 
-                if (uiState.activeTab == LiveTvTab.GUIDE) {
-                    SolsticeCircularGlassIconButton(
-                        icon = Icons.Rounded.FastRewind,
-                        contentDescription = "Rewind guide 2 hours",
-                        onClick = { onShiftHours(-2) },
-                        size = 40.dp,
-                    )
-                    SolsticeCircularGlassIconButton(
-                        icon = Icons.Rounded.FastForward,
-                        contentDescription = "Advance guide 2 hours",
-                        onClick = { onShiftHours(2) },
-                        size = 40.dp,
-                    )
+                    if (uiState.activeTab == LiveTvTab.GUIDE) {
+                        SolsticeCircularGlassIconButton(
+                            icon = Icons.Rounded.FastRewind,
+                            contentDescription = "Rewind guide 2 hours",
+                            onClick = { onShiftHours(-2) },
+                            size = 40.dp,
+                        )
+                        SolsticeCircularGlassIconButton(
+                            icon = Icons.Rounded.FastForward,
+                            contentDescription = "Advance guide 2 hours",
+                            onClick = { onShiftHours(2) },
+                            size = 40.dp,
+                        )
+                    }
                 }
 
                 SolsticeCircularGlassIconButton(

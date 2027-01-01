@@ -297,7 +297,7 @@ fun SolsticeTopGlassBar(
     val reducedMotion = LocalReducedMotion.current
 
     val barBackground by animateColorAsState(
-        targetValue = if (isScrolled) extended.glassSurface else Color.Transparent,
+        targetValue = if (isScrolled) extended.glassSurface.copy(alpha = 0.96f) else Color.Transparent,
         animationSpec = tween(if (reducedMotion) 0 else SolsticeMotion.ScrimDurationMs),
         label = "TopBarBg",
     )
@@ -310,32 +310,47 @@ fun SolsticeTopGlassBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(barBackground)
+            .then(
+                if (isScrolled) {
+                    Modifier.background(barBackground)
+                } else {
+                    Modifier.background(
+                        Brush.verticalGradient(
+                            0.0f to Color(0xCC0A0B0F),
+                            0.65f to Color(0x660A0B0F),
+                            1.0f to Color.Transparent,
+                        ),
+                    )
+                },
+            )
             .then(if (!layoutInfo.isTv) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (layoutInfo.isTv) 68.dp else 58.dp)
+                .height(if (layoutInfo.isTv) 66.dp else 58.dp)
                 .padding(
                     horizontal = layoutInfo.horizontalSafePadding,
                     vertical = 8.dp,
                 )
                 .solsticeFocusGroup(fallback = activeTabFocusRequester),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(if (layoutInfo.isTv) 10.dp else 8.dp),
         ) {
             SolsticeBrandMark(
                 showWordmark = !layoutInfo.isCompactPhone,
-                iconSize = if (layoutInfo.isTv) 34.dp else 28.dp,
-                wordmarkSizeSp = if (layoutInfo.isTv) 25f else 21f,
+                iconSize = if (layoutInfo.isTv) 28.dp else 26.dp,
+                wordmarkSizeSp = if (layoutInfo.isTv) 21f else 20f,
             )
 
             if (!layoutInfo.isCompactPhone && destinations.isNotEmpty()) {
                 Row(
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(if (layoutInfo.isTv) 6.dp else 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(
+                        space = if (layoutInfo.isTv) 4.dp else 3.dp,
+                        alignment = Alignment.CenterHorizontally,
+                    ),
                 ) {
                     destinations.forEach { destination ->
                         val isSelected = destination.id == selectedDestinationId
@@ -352,18 +367,22 @@ fun SolsticeTopGlassBar(
                         )
                     }
                 }
+            } else {
+                Spacer(modifier = Modifier.weight(1f))
             }
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (layoutInfo.isTv) 6.dp else 8.dp),
             ) {
                 if (!clockText.isNullOrBlank() && layoutInfo.isTv) {
                     Text(
                         text = clockText,
                         style = SolsticeTheme.typography.labelLarge,
                         color = colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(end = 4.dp),
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(end = 2.dp),
                     )
                 }
 
@@ -371,21 +390,21 @@ fun SolsticeTopGlassBar(
                     icon = Icons.Rounded.Search,
                     contentDescription = "Search",
                     onClick = onSearchClick,
-                    size = if (layoutInfo.isTv) 42.dp else 44.dp,
+                    size = if (layoutInfo.isTv) 38.dp else 44.dp,
                 )
 
                 SolsticeCircularGlassIconButton(
                     icon = Icons.Rounded.Settings,
                     contentDescription = "Settings",
                     onClick = onSettingsClick,
-                    size = if (layoutInfo.isTv) 42.dp else 44.dp,
+                    size = if (layoutInfo.isTv) 38.dp else 44.dp,
                 )
 
                 UserAvatarPillButton(
                     avatarUrl = userAvatarUrl,
                     userName = userName,
                     onClick = onProfileClick,
-                    size = if (layoutInfo.isTv) 42.dp else 44.dp,
+                    size = if (layoutInfo.isTv) 38.dp else 44.dp,
                 )
             }
         }
@@ -450,9 +469,9 @@ private fun TopGlassNavPill(
                 interactionSource = interactionSource,
             )
             .semantics { this.selected = selected }
-            .padding(horizontal = 14.dp, vertical = 9.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         if (selected) {
             val dotColor = colorScheme.primary
@@ -476,6 +495,7 @@ private fun TopGlassNavPill(
             style = SolsticeTheme.typography.titleSmall,
             color = textColor,
             maxLines = 1,
+            softWrap = false,
         )
     }
 }
@@ -494,9 +514,6 @@ private fun UserAvatarPillButton(
     Box(
         modifier = Modifier
             .size(size)
-            .clip(shape)
-            .background(extended.glassFill, shape)
-            .border(1.dp, extended.glassBorder, shape)
             .solsticeTvFocusable(
                 shape = shape,
                 onClick = onClick,
@@ -505,11 +522,30 @@ private fun UserAvatarPillButton(
                 ringGap = 1.5.dp,
                 role = Role.Button,
             )
+            .clip(shape)
+            .background(colorScheme.primaryContainer.copy(alpha = 0.85f), shape)
+            .border(1.dp, extended.glassBorder, shape)
             .semantics {
                 contentDescription = userName?.let { "Profile: $it" } ?: "Switch profile"
             },
         contentAlignment = Alignment.Center,
     ) {
+        // Always render initial / person icon beneath AsyncImage so avatar is never a blank circle
+        if (!userName.isNullOrBlank()) {
+            Text(
+                text = userName.trim().take(1).uppercase(),
+                style = SolsticeTheme.typography.labelLarge,
+                color = colorScheme.onPrimaryContainer,
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Rounded.Person,
+                contentDescription = null,
+                tint = colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+
         if (!avatarUrl.isNullOrBlank()) {
             AsyncImage(
                 model = avatarUrl,
@@ -518,19 +554,6 @@ private fun UserAvatarPillButton(
                 modifier = Modifier
                     .size(size)
                     .clip(CircleShape),
-            )
-        } else if (!userName.isNullOrBlank()) {
-            Text(
-                text = userName.take(1).uppercase(),
-                style = SolsticeTheme.typography.labelLarge,
-                color = colorScheme.primary,
-            )
-        } else {
-            Icon(
-                imageVector = Icons.Rounded.Person,
-                contentDescription = null,
-                tint = colorScheme.onSurface,
-                modifier = Modifier.size(20.dp),
             )
         }
     }

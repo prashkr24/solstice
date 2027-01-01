@@ -66,18 +66,24 @@ object DemoCinemaCatalog {
     private const val STREAM_BLAZES = "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
     private const val STREAM_ESCAPES = "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4"
 
-    private const val IMG_SINTEL = "https://storage.googleapis.com/gtv-videos-bucket/sample/images/Sintel.jpg"
-    private const val IMG_TEARS = "https://storage.googleapis.com/gtv-videos-bucket/sample/images/TearsOfSteel.jpg"
-    private const val IMG_BBB = "https://storage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg"
-    private const val IMG_ELEPHANT = "https://storage.googleapis.com/gtv-videos-bucket/sample/images/ElephantsDream.jpg"
-    private const val IMG_BLAZES = "https://storage.googleapis.com/gtv-videos-bucket/sample/images/ForBiggerBlazes.jpg"
-    private const val IMG_ESCAPES = "https://storage.googleapis.com/gtv-videos-bucket/sample/images/ForBiggerEscapes.jpg"
-    private const val IMG_FUN = "https://storage.googleapis.com/gtv-videos-bucket/sample/images/ForBiggerFun.jpg"
-    private const val IMG_JOYRIDES = "https://storage.googleapis.com/gtv-videos-bucket/sample/images/ForBiggerJoyrides.jpg"
-    private const val IMG_MELTDOWNS = "https://storage.googleapis.com/gtv-videos-bucket/sample/images/ForBiggerMeltdowns.jpg"
-    private const val IMG_SUBARU = "https://storage.googleapis.com/gtv-videos-bucket/sample/images/SubaruOutbackOnStreetAndDirt.jpg"
-    private const val IMG_BULLRUN = "https://storage.googleapis.com/gtv-videos-bucket/sample/images/WeAreGoingOnBullrun.jpg"
-    private const val IMG_CAR = "https://storage.googleapis.com/gtv-videos-bucket/sample/images/WhatCarCanYouGetForAGrand.jpg"
+    private const val IMG_SINTEL = "https://picsum.photos/seed/solstice-sintel/1280/720.jpg"
+    private const val IMG_TEARS = "https://picsum.photos/seed/solstice-tears-of-steel/1280/720.jpg"
+    private const val IMG_BBB = "https://picsum.photos/seed/solstice-big-buck-bunny/1280/720.jpg"
+    private const val IMG_ELEPHANT = "https://picsum.photos/seed/solstice-elephants-dream/1280/720.jpg"
+    private const val IMG_BLAZES = "https://picsum.photos/seed/solstice-blazes/1280/720.jpg"
+    private const val IMG_ESCAPES = "https://picsum.photos/seed/solstice-escapes/1280/720.jpg"
+    private const val IMG_FUN = "https://picsum.photos/seed/solstice-fun/1280/720.jpg"
+    private const val IMG_JOYRIDES = "https://picsum.photos/seed/solstice-joyrides/1280/720.jpg"
+    private const val IMG_MELTDOWNS = "https://picsum.photos/seed/solstice-meltdowns/1280/720.jpg"
+    private const val IMG_SUBARU = "https://picsum.photos/seed/solstice-roadtrip/1280/720.jpg"
+    private const val IMG_BULLRUN = "https://picsum.photos/seed/solstice-bullrun/1280/720.jpg"
+    private const val IMG_CAR = "https://picsum.photos/seed/solstice-classic-car/1280/720.jpg"
+    private const val IMG_AVATAR_USER = "https://picsum.photos/seed/solstice-cinephile/200/200.jpg"
+    private const val IMG_PERSON_1 = "https://picsum.photos/seed/solstice-director-1/300/300.jpg"
+    private const val IMG_PERSON_2 = "https://picsum.photos/seed/solstice-director-2/300/300.jpg"
+    private const val IMG_PERSON_3 = "https://picsum.photos/seed/solstice-actor-3/300/300.jpg"
+    private const val IMG_PERSON_4 = "https://picsum.photos/seed/solstice-actor-4/300/300.jpg"
+    private const val IMG_PERSON_5 = "https://picsum.photos/seed/solstice-director-5/300/300.jpg"
 
     val demoServer = ServerConnection(
         id = DEMO_SERVER_ID,
@@ -96,7 +102,7 @@ object DemoCinemaCatalog {
         id = DEMO_USER_ID,
         serverId = DEMO_SERVER_ID,
         name = "Demo Cinephile",
-        avatarUrl = IMG_SINTEL,
+        avatarUrl = IMG_AVATAR_USER,
         hasPin = false,
         requireLogin = false,
         isAdmin = true,
@@ -123,7 +129,7 @@ object DemoCinemaCatalog {
             name = "Colin Levy",
             role = "Director",
             type = "Director",
-            imageUrl = IMG_SINTEL,
+            imageUrl = IMG_PERSON_1,
             isFavorite = true,
             birthDate = "1985-08-29",
             birthPlace = "Atlanta, Georgia, USA",
@@ -134,7 +140,7 @@ object DemoCinemaCatalog {
             name = "Ian Hubert",
             role = "Director & VFX Lead",
             type = "Director",
-            imageUrl = IMG_TEARS,
+            imageUrl = IMG_PERSON_2,
             birthDate = "1984-05-12",
             birthPlace = "Seattle, Washington, USA",
             biography = "Visual effects artist and filmmaker behind Tears of Steel and world-building cyberpunk shorts.",
@@ -144,7 +150,7 @@ object DemoCinemaCatalog {
             name = "Halina Reijn",
             role = "Sintel (Voice)",
             type = "Actor",
-            imageUrl = IMG_ESCAPES,
+            imageUrl = IMG_PERSON_3,
             birthDate = "1975-11-10",
             birthPlace = "Amsterdam, Netherlands",
             biography = "Acclaimed Dutch actress and filmmaker lending emotive depth to animated fantasy and prestige drama.",
@@ -154,7 +160,7 @@ object DemoCinemaCatalog {
             name = "Derek de Lint",
             role = "Old Thom",
             type = "Actor",
-            imageUrl = IMG_ELEPHANT,
+            imageUrl = IMG_PERSON_4,
             birthDate = "1950-07-17",
             birthPlace = "The Hague, Netherlands",
             biography = "Veteran international actor appearing in sci-fi thrillers and European cinema classics.",
@@ -164,7 +170,7 @@ object DemoCinemaCatalog {
             name = "Sacha Goedegebure",
             role = "Director",
             type = "Director",
-            imageUrl = IMG_BBB,
+            imageUrl = IMG_PERSON_5,
             birthDate = "1978-03-04",
             birthPlace = "Amsterdam, Netherlands",
             biography = "Animation director celebrated for warm, kinetic character comedy and crisp stylized lighting.",

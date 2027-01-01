@@ -1,0 +1,907 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "3d346cd9fb2415c7d47f944ba36bbd91",
+    "entities": [
+      {
+        "tableName": "servers",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `url` TEXT NOT NULL, `version` TEXT, `versionStatus` TEXT NOT NULL, `quickConnectEnabled` INTEGER NOT NULL, `isDemo` INTEGER NOT NULL, `hasCompanionPlugin` INTEGER NOT NULL, `lastConnectedEpochMs` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "url",
+            "columnName": "url",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "versionStatus",
+            "columnName": "versionStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "quickConnectEnabled",
+            "columnName": "quickConnectEnabled",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isDemo",
+            "columnName": "isDemo",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasCompanionPlugin",
+            "columnName": "hasCompanionPlugin",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastConnectedEpochMs",
+            "columnName": "lastConnectedEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "user_accounts",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `serverId` TEXT NOT NULL, `name` TEXT NOT NULL, `avatarUrl` TEXT, `accessToken` TEXT, `pinHash` TEXT, `requireLogin` INTEGER NOT NULL, `isAdmin` INTEGER NOT NULL, `localeOverride` TEXT, `canDeleteMedia` INTEGER NOT NULL, `hasLiveTvAccess` INTEGER NOT NULL, `serverAudioLanguage` TEXT, `serverSubtitleLanguage` TEXT, `serverSubtitleMode` TEXT NOT NULL, `preferredAudioLanguageOverride` TEXT, `preferredSubtitleLanguageOverride` TEXT, `subtitleModeOverride` TEXT NOT NULL, `lastUsedEpochMs` INTEGER NOT NULL, PRIMARY KEY(`serverId`, `id`), FOREIGN KEY(`serverId`) REFERENCES `servers`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "serverId",
+            "columnName": "serverId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "avatarUrl",
+            "columnName": "avatarUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "accessToken",
+            "columnName": "accessToken",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pinHash",
+            "columnName": "pinHash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "requireLogin",
+            "columnName": "requireLogin",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isAdmin",
+            "columnName": "isAdmin",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localeOverride",
+            "columnName": "localeOverride",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "canDeleteMedia",
+            "columnName": "canDeleteMedia",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasLiveTvAccess",
+            "columnName": "hasLiveTvAccess",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "serverAudioLanguage",
+            "columnName": "serverAudioLanguage",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "serverSubtitleLanguage",
+            "columnName": "serverSubtitleLanguage",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "serverSubtitleMode",
+            "columnName": "serverSubtitleMode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "preferredAudioLanguageOverride",
+            "columnName": "preferredAudioLanguageOverride",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "preferredSubtitleLanguageOverride",
+            "columnName": "preferredSubtitleLanguageOverride",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "subtitleModeOverride",
+            "columnName": "subtitleModeOverride",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastUsedEpochMs",
+            "columnName": "lastUsedEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "serverId",
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_user_accounts_serverId",
+            "unique": false,
+            "columnNames": [
+              "serverId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_user_accounts_serverId` ON `${TABLE_NAME}` (`serverId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "servers",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "serverId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "home_row_configs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`serverId` TEXT NOT NULL, `userId` TEXT NOT NULL, `rowId` TEXT NOT NULL, `rowType` TEXT NOT NULL, `title` TEXT NOT NULL, `parentId` TEXT, `collectionType` TEXT, `itemKindFilter` TEXT, `customEndpointPath` TEXT, `sortOptionJson` TEXT, `filterJson` TEXT, `viewOptionsJson` TEXT, `syncSource` TEXT NOT NULL, `enabled` INTEGER NOT NULL, `pinned` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, PRIMARY KEY(`serverId`, `userId`, `rowId`))",
+        "fields": [
+          {
+            "fieldPath": "serverId",
+            "columnName": "serverId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "userId",
+            "columnName": "userId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rowId",
+            "columnName": "rowId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rowType",
+            "columnName": "rowType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "parentId",
+            "columnName": "parentId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "collectionType",
+            "columnName": "collectionType",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "itemKindFilter",
+            "columnName": "itemKindFilter",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "customEndpointPath",
+            "columnName": "customEndpointPath",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sortOptionJson",
+            "columnName": "sortOptionJson",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "filterJson",
+            "columnName": "filterJson",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "viewOptionsJson",
+            "columnName": "viewOptionsJson",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "syncSource",
+            "columnName": "syncSource",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "enabled",
+            "columnName": "enabled",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pinned",
+            "columnName": "pinned",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sortOrder",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "serverId",
+            "userId",
+            "rowId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_home_row_configs_serverId_userId_sortOrder",
+            "unique": false,
+            "columnNames": [
+              "serverId",
+              "userId",
+              "sortOrder"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_home_row_configs_serverId_userId_sortOrder` ON `${TABLE_NAME}` (`serverId`, `userId`, `sortOrder`)"
+          }
+        ]
+      },
+      {
+        "tableName": "removed_next_up",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`serverId` TEXT NOT NULL, `userId` TEXT NOT NULL, `seriesId` TEXT NOT NULL, `seriesName` TEXT NOT NULL, `imageUrl` TEXT, `removedAtEpochMs` INTEGER NOT NULL, PRIMARY KEY(`serverId`, `userId`, `seriesId`))",
+        "fields": [
+          {
+            "fieldPath": "serverId",
+            "columnName": "serverId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "userId",
+            "columnName": "userId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "seriesId",
+            "columnName": "seriesId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "seriesName",
+            "columnName": "seriesName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "imageUrl",
+            "columnName": "imageUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "removedAtEpochMs",
+            "columnName": "removedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "serverId",
+            "userId",
+            "seriesId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_removed_next_up_serverId_userId",
+            "unique": false,
+            "columnNames": [
+              "serverId",
+              "userId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_removed_next_up_serverId_userId` ON `${TABLE_NAME}` (`serverId`, `userId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "library_view_prefs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`serverId` TEXT NOT NULL, `userId` TEXT NOT NULL, `libraryId` TEXT NOT NULL, `rememberedTab` TEXT, `sortOptionJson` TEXT, `filterJson` TEXT, `viewOptionsJson` TEXT, `isPinnedInDrawer` INTEGER NOT NULL, `drawerSortOrder` INTEGER NOT NULL, `updatedAtEpochMs` INTEGER NOT NULL, PRIMARY KEY(`serverId`, `userId`, `libraryId`))",
+        "fields": [
+          {
+            "fieldPath": "serverId",
+            "columnName": "serverId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "userId",
+            "columnName": "userId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "libraryId",
+            "columnName": "libraryId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rememberedTab",
+            "columnName": "rememberedTab",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sortOptionJson",
+            "columnName": "sortOptionJson",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "filterJson",
+            "columnName": "filterJson",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "viewOptionsJson",
+            "columnName": "viewOptionsJson",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isPinnedInDrawer",
+            "columnName": "isPinnedInDrawer",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "drawerSortOrder",
+            "columnName": "drawerSortOrder",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtEpochMs",
+            "columnName": "updatedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "serverId",
+            "userId",
+            "libraryId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_library_view_prefs_serverId_userId_drawerSortOrder",
+            "unique": false,
+            "columnNames": [
+              "serverId",
+              "userId",
+              "drawerSortOrder"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_library_view_prefs_serverId_userId_drawerSortOrder` ON `${TABLE_NAME}` (`serverId`, `userId`, `drawerSortOrder`)"
+          }
+        ]
+      },
+      {
+        "tableName": "stream_choices",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`serverId` TEXT NOT NULL, `userId` TEXT NOT NULL, `scopeType` TEXT NOT NULL, `targetId` TEXT NOT NULL, `mediaSourceId` TEXT, `audioStreamIndex` INTEGER, `subtitleStreamIndex` INTEGER, `subtitlesEnabled` INTEGER NOT NULL, `subtitleDelayMs` INTEGER NOT NULL, `audioLanguage` TEXT, `audioChannels` INTEGER, `audioTitle` TEXT, `subtitleLanguage` TEXT, `subtitleForced` INTEGER NOT NULL, `subtitleSdh` INTEGER NOT NULL, `subtitleExternal` INTEGER NOT NULL, `subtitleSignsSongs` INTEGER NOT NULL, `subtitleTitle` TEXT, `updatedAtEpochMs` INTEGER NOT NULL, PRIMARY KEY(`serverId`, `userId`, `scopeType`, `targetId`))",
+        "fields": [
+          {
+            "fieldPath": "serverId",
+            "columnName": "serverId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "userId",
+            "columnName": "userId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scopeType",
+            "columnName": "scopeType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetId",
+            "columnName": "targetId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mediaSourceId",
+            "columnName": "mediaSourceId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "audioStreamIndex",
+            "columnName": "audioStreamIndex",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "subtitleStreamIndex",
+            "columnName": "subtitleStreamIndex",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "subtitlesEnabled",
+            "columnName": "subtitlesEnabled",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "subtitleDelayMs",
+            "columnName": "subtitleDelayMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "audioLanguage",
+            "columnName": "audioLanguage",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "audioChannels",
+            "columnName": "audioChannels",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "audioTitle",
+            "columnName": "audioTitle",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "subtitleLanguage",
+            "columnName": "subtitleLanguage",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "subtitleForced",
+            "columnName": "subtitleForced",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "subtitleSdh",
+            "columnName": "subtitleSdh",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "subtitleExternal",
+            "columnName": "subtitleExternal",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "subtitleSignsSongs",
+            "columnName": "subtitleSignsSongs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "subtitleTitle",
+            "columnName": "subtitleTitle",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedAtEpochMs",
+            "columnName": "updatedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "serverId",
+            "userId",
+            "scopeType",
+            "targetId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_stream_choices_serverId_userId_targetId",
+            "unique": false,
+            "columnNames": [
+              "serverId",
+              "userId",
+              "targetId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_stream_choices_serverId_userId_targetId` ON `${TABLE_NAME}` (`serverId`, `userId`, `targetId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "search_history",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`serverId` TEXT NOT NULL, `userId` TEXT NOT NULL, `normalizedQuery` TEXT NOT NULL, `query` TEXT NOT NULL, `searchedAtEpochMs` INTEGER NOT NULL, PRIMARY KEY(`serverId`, `userId`, `normalizedQuery`))",
+        "fields": [
+          {
+            "fieldPath": "serverId",
+            "columnName": "serverId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "userId",
+            "columnName": "userId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "normalizedQuery",
+            "columnName": "normalizedQuery",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "query",
+            "columnName": "query",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "searchedAtEpochMs",
+            "columnName": "searchedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "serverId",
+            "userId",
+            "normalizedQuery"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_search_history_serverId_userId_searchedAtEpochMs",
+            "unique": false,
+            "columnNames": [
+              "serverId",
+              "userId",
+              "searchedAtEpochMs"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_search_history_serverId_userId_searchedAtEpochMs` ON `${TABLE_NAME}` (`serverId`, `userId`, `searchedAtEpochMs`)"
+          }
+        ]
+      },
+      {
+        "tableName": "photo_filters",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`serverId` TEXT NOT NULL, `userId` TEXT NOT NULL, `targetId` TEXT NOT NULL, `isAlbumDefault` INTEGER NOT NULL, `filterJson` TEXT NOT NULL, `updatedAtEpochMs` INTEGER NOT NULL, PRIMARY KEY(`serverId`, `userId`, `targetId`, `isAlbumDefault`))",
+        "fields": [
+          {
+            "fieldPath": "serverId",
+            "columnName": "serverId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "userId",
+            "columnName": "userId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetId",
+            "columnName": "targetId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isAlbumDefault",
+            "columnName": "isAlbumDefault",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "filterJson",
+            "columnName": "filterJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtEpochMs",
+            "columnName": "updatedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "serverId",
+            "userId",
+            "targetId",
+            "isAlbumDefault"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_photo_filters_serverId_userId_targetId",
+            "unique": false,
+            "columnNames": [
+              "serverId",
+              "userId",
+              "targetId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_photo_filters_serverId_userId_targetId` ON `${TABLE_NAME}` (`serverId`, `userId`, `targetId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "cached_media_items",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`serverId` TEXT NOT NULL, `userId` TEXT NOT NULL, `bucket` TEXT NOT NULL, `itemId` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL, `mediaItemJson` TEXT NOT NULL, `cachedAtEpochMs` INTEGER NOT NULL, PRIMARY KEY(`serverId`, `userId`, `bucket`, `itemId`))",
+        "fields": [
+          {
+            "fieldPath": "serverId",
+            "columnName": "serverId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "userId",
+            "columnName": "userId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bucket",
+            "columnName": "bucket",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "itemId",
+            "columnName": "itemId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sortOrder",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mediaItemJson",
+            "columnName": "mediaItemJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cachedAtEpochMs",
+            "columnName": "cachedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "serverId",
+            "userId",
+            "bucket",
+            "itemId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_cached_media_items_serverId_userId_bucket_sortOrder",
+            "unique": false,
+            "columnNames": [
+              "serverId",
+              "userId",
+              "bucket",
+              "sortOrder"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cached_media_items_serverId_userId_bucket_sortOrder` ON `${TABLE_NAME}` (`serverId`, `userId`, `bucket`, `sortOrder`)"
+          }
+        ]
+      },
+      {
+        "tableName": "seerr_configs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`serverId` TEXT NOT NULL, `userId` TEXT NOT NULL, `enabled` INTEGER NOT NULL, `serverUrl` TEXT NOT NULL, `authMode` TEXT NOT NULL, `username` TEXT, `apiKey` TEXT, `sessionCookie` TEXT, `isPluginManaged` INTEGER NOT NULL, `cacheImagesProxy` INTEGER NOT NULL, `defaultMovieServerId` INTEGER, `defaultMovieProfileId` INTEGER, `defaultMovieRootFolder` TEXT, `defaultTvServerId` INTEGER, `defaultTvProfileId` INTEGER, `defaultTvRootFolder` TEXT, `updatedAtEpochMs` INTEGER NOT NULL, PRIMARY KEY(`serverId`, `userId`))",
+        "fields": [
+          {
+            "fieldPath": "serverId",
+            "columnName": "serverId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "userId",
+            "columnName": "userId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "enabled",
+            "columnName": "enabled",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "serverUrl",
+            "columnName": "serverUrl",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "authMode",
+            "columnName": "authMode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "username",
+            "columnName": "username",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "apiKey",
+            "columnName": "apiKey",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sessionCookie",
+            "columnName": "sessionCookie",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isPluginManaged",
+            "columnName": "isPluginManaged",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cacheImagesProxy",
+            "columnName": "cacheImagesProxy",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "defaultMovieServerId",
+            "columnName": "defaultMovieServerId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "defaultMovieProfileId",
+            "columnName": "defaultMovieProfileId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "defaultMovieRootFolder",
+            "columnName": "defaultMovieRootFolder",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "defaultTvServerId",
+            "columnName": "defaultTvServerId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "defaultTvProfileId",
+            "columnName": "defaultTvProfileId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "defaultTvRootFolder",
+            "columnName": "defaultTvRootFolder",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedAtEpochMs",
+            "columnName": "updatedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "serverId",
+            "userId"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '3d346cd9fb2415c7d47f944ba36bbd91')"
+    ]
+  }
+}

@@ -5,16 +5,34 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- Deep Midnight Obsidian cinema gradient -->
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:endX="108"
-                android:endY="108"
                 android:startX="0"
                 android:startY="0"
+                android:endX="108"
+                android:endY="108"
                 android:type="linear">
-                <item android:color="#151826" android:offset="0" />
+                <item android:color="#171C2E" android:offset="0" />
+                <item android:color="#0D101A" android:offset="0.55" />
                 <item android:color="#0A0B0F" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Soft centered horizon glow (Electric Afterlight + Aurora Mint) -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="52"
+                android:gradientRadius="46"
+                android:type="radial">
+                <item android:color="#38D4FF52" android:offset="0" />
+                <item android:color="#1E5EEAD4" android:offset="0.55" />
+                <item android:color="#000A0B0F" android:offset="1" />
             </gradient>
         </aapt:attr>
     </path>

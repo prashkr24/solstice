@@ -1,21 +1,62 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Glowing cinema halo ring -->
+
+    <!-- Upper Solstice horizon dome with angled cinema play-aperture cutout (safe zone 28..80) -->
     <path
-        android:fillColor="#00000000"
-        android:pathData="M54,24 A30,30 0 1,0 54,84 A30,30 0 1,0 54,24 Z"
-        android:strokeWidth="4.5"
-        android:strokeColor="#D4FF52" />
-    <!-- Luminous Solstice play prism -->
+        android:fillType="evenOdd"
+        android:pathData="M29,56 A25,25 0 0,1 79,56 L29,56 Z M48,45.5 L63,56 L48,56 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="30"
+                android:startY="31"
+                android:endX="76"
+                android:endY="78"
+                android:type="linear">
+                <item android:color="#F2FF9E" android:offset="0" />
+                <item android:color="#D4FF52" android:offset="0.55" />
+                <item android:color="#8CE026" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Horizon scanline bar 1 -->
+    <path android:pathData="M33,60 H75 A2.5,2.5 0 0,1 75,65 H33 A2.5,2.5 0 0,1 33,60 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="32"
+                android:startY="60"
+                android:endX="76"
+                android:endY="65"
+                android:type="linear">
+                <item android:color="#E6FF7A" android:offset="0" />
+                <item android:color="#D4FF52" android:offset="0.6" />
+                <item android:color="#9AE832" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Horizon scanline bar 2 -->
+    <path android:pathData="M38.5,68.5 H69.5 A2.2,2.2 0 0,1 69.5,72.9 H38.5 A2.2,2.2 0 0,1 38.5,68.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="38"
+                android:startY="68.5"
+                android:endX="70"
+                android:endY="72.9"
+                android:type="linear">
+                <item android:color="#D4FF52" android:offset="0" />
+                <item android:color="#5EEAD4" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Horizon scanline bar 3 -->
     <path
-        android:fillColor="#D4FF52"
-        android:pathData="M46,39 L70,54 L46,69 Z" />
-    <!-- Horizon beam accent -->
-    <path
-        android:fillColor="#38E8E1"
-        android:pathData="M30,78 L78,78 L74,82 L34,82 Z" />
+        android:fillColor="#5EEAD4"
+        android:pathData="M45,76 H63 A1.9,1.9 0 0,1 63,79.8 H45 A1.9,1.9 0 0,1 45,76 Z" />
 </vector>

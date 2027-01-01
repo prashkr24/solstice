@@ -24,6 +24,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import app.solstice.jellyfin.BuildConfig
 import app.solstice.jellyfin.R
 import app.solstice.jellyfin.core.model.HomeRowType
 import app.solstice.jellyfin.core.model.MediaItem
@@ -90,7 +91,8 @@ class WatchNextScheduler @Inject constructor(
         private const val SYNC_INTERVAL_HOURS = 1L
 
         fun isLeanbackTvDevice(context: Context): Boolean =
-            context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+            BuildConfig.IS_TV_FLAVOR &&
+                context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
     }
 }
 

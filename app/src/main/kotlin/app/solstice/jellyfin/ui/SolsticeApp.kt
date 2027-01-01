@@ -43,8 +43,11 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import app.solstice.jellyfin.BuildConfig
+import app.solstice.jellyfin.core.designsystem.adaptive.DeviceFormFactor
 import app.solstice.jellyfin.core.designsystem.adaptive.LocalAdaptiveLayoutInfo
 import app.solstice.jellyfin.core.designsystem.adaptive.SolsticeAdaptiveProvider
+import app.solstice.jellyfin.core.designsystem.adaptive.rememberAdaptiveLayoutInfo
 import app.solstice.jellyfin.core.designsystem.components.SolsticeBrandMark
 import app.solstice.jellyfin.core.designsystem.components.SolsticeCollapsibleSideRail
 import app.solstice.jellyfin.core.designsystem.components.SolsticeMobileBottomBar
@@ -105,7 +108,14 @@ fun SolsticeApp(
         onSecureFlagChanged(requireSecure)
     }
 
-    SolsticeAdaptiveProvider(isInPipMode = isInPipMode) {
+    // TV APK forces 10-foot TV layout even on AOSP TV boxes/projectors that omit UI_MODE_TYPE_TELEVISION.
+    // Phone APK uses adaptive Phone/Tablet detection.
+    val forcedFormFactor = if (BuildConfig.IS_TV_FLAVOR) DeviceFormFactor.Tv else null
+
+    SolsticeAdaptiveProvider(
+        layoutInfo = rememberAdaptiveLayoutInfo(override = forcedFormFactor),
+        isInPipMode = isInPipMode,
+    ) {
         SolsticeTheme(
             appearance = prefs.appearance,
             ambientGlowColor = ambientGlowColor,

@@ -1,9 +1,34 @@
+import java.io.File
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.solstice.android.application)
     alias(libs.plugins.solstice.android.compose)
     alias(libs.plugins.solstice.android.hilt)
     alias(libs.plugins.kotlin.serialization)
 }
+
+// Release signing is loaded from a gitignored signing.properties at the repo root OR from
+// environment variables (SOLSTICE_STORE_FILE, SOLSTICE_STORE_PASSWORD, SOLSTICE_KEY_ALIAS,
+// SOLSTICE_KEY_PASSWORD). When absent (e.g. local builds or CI without signing secrets),
+// release APKs fall back to the debug keystore so every build is signed and installable.
+val signingProps = Properties().apply {
+    rootProject.file("signing.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+fun signingValue(propKey: String, envKey: String): String? =
+    providers.environmentVariable(envKey).orNull?.takeIf { it.isNotBlank() }
+        ?: signingProps.getProperty(propKey)?.takeIf { it.isNotBlank() }
+
+val releaseStoreFile = signingValue("storeFile", "SOLSTICE_STORE_FILE")?.let { path ->
+    File(path).takeIf { it.isAbsolute } ?: rootProject.file(path)
+}
+val releaseStorePassword = signingValue("storePassword", "SOLSTICE_STORE_PASSWORD")
+val releaseKeyAlias = signingValue("keyAlias", "SOLSTICE_KEY_ALIAS")
+val releaseKeyPassword = signingValue("keyPassword", "SOLSTICE_KEY_PASSWORD")
+val hasReleaseSigning = releaseStoreFile?.exists() == true &&
+    releaseStorePassword != null &&
+    releaseKeyAlias != null &&
+    releaseKeyPassword != null
 
 android {
     namespace = "app.solstice.jellyfin"
@@ -21,10 +46,40 @@ android {
         buildConfig = true
     }
 
+    flavorDimensions += "device"
+    productFlavors {
+        create("tv") {
+            dimension = "device"
+            versionNameSuffix = "-tv"
+            buildConfigField("boolean", "IS_TV_FLAVOR", "true")
+        }
+        create("phone") {
+            dimension = "device"
+            versionNameSuffix = "-phone"
+            buildConfigField("boolean", "IS_TV_FLAVOR", "false")
+        }
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

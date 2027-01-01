@@ -134,6 +134,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun supportsPhonePip(): Boolean {
+        if (BuildConfig.IS_TV_FLAVOR) return false
         val isTv = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
         if (isTv) return false
         return packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)

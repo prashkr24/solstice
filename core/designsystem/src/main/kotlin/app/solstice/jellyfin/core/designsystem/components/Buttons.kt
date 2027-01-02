@@ -72,6 +72,16 @@ fun SolsticePrimaryPillButton(
         modifier = modifier
             .defaultMinSize(minWidth = 96.dp, minHeight = height)
             .height(height)
+            .solsticeTvFocusable(
+                shape = shape,
+                onClick = onClick,
+                enabled = enabled,
+                focusedScale = SolsticeMotion.TvButtonFocusScale,
+                ringWidth = 2.5.dp,
+                ringGap = 2.dp,
+                role = Role.Button,
+                interactionSource = interactionSource,
+            )
             .clip(shape)
             .background(bg, shape)
             .drawBehind {
@@ -83,16 +93,6 @@ fun SolsticePrimaryPillButton(
                     strokeWidth = 1.dp.toPx(),
                 )
             }
-            .solsticeTvFocusable(
-                shape = shape,
-                onClick = onClick,
-                enabled = enabled,
-                focusedScale = SolsticeMotion.TvButtonFocusScale,
-                ringWidth = 2.5.dp,
-                ringGap = 2.dp,
-                role = Role.Button,
-                interactionSource = interactionSource,
-            )
             .padding(horizontal = 22.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -157,9 +157,6 @@ fun SolsticeGlassPillButton(
         modifier = modifier
             .defaultMinSize(minWidth = 80.dp, minHeight = height)
             .height(height)
-            .clip(shape)
-            .background(bg, shape)
-            .border(1.dp, extended.glassBorder, shape)
             .solsticeTvFocusable(
                 shape = shape,
                 onClick = onClick,
@@ -170,6 +167,9 @@ fun SolsticeGlassPillButton(
                 role = Role.Button,
                 interactionSource = interactionSource,
             )
+            .clip(shape)
+            .background(bg, shape)
+            .border(1.dp, extended.glassBorder, shape)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -224,9 +224,6 @@ fun SolsticeCircularGlassIconButton(
     Box(
         modifier = modifier
             .size(size)
-            .clip(CircleShape)
-            .background(bg, CircleShape)
-            .border(1.dp, extended.glassBorder, CircleShape)
             .solsticeTvFocusable(
                 shape = CircleShape,
                 onClick = onClick,
@@ -237,6 +234,9 @@ fun SolsticeCircularGlassIconButton(
                 role = Role.Button,
                 interactionSource = interactionSource,
             )
+            .clip(CircleShape)
+            .background(bg, CircleShape)
+            .border(1.dp, extended.glassBorder, CircleShape)
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
@@ -280,12 +280,6 @@ fun MorphingPlayPauseButton(
     Box(
         modifier = modifier
             .size(size)
-            .clip(CircleShape)
-            .background(
-                if (isFocused) extended.glassFillFocused else containerColor,
-                CircleShape,
-            )
-            .border(1.dp, extended.glassBorder, CircleShape)
             .solsticeTvFocusable(
                 shape = CircleShape,
                 onClick = onToggle,
@@ -295,6 +289,12 @@ fun MorphingPlayPauseButton(
                 role = Role.Button,
                 interactionSource = interactionSource,
             )
+            .clip(CircleShape)
+            .background(
+                if (isFocused) extended.glassFillFocused else containerColor,
+                CircleShape,
+            )
+            .border(1.dp, extended.glassBorder, CircleShape)
             .semantics {
                 contentDescription = if (isPlaying) "Pause" else "Play"
             },
@@ -363,13 +363,6 @@ fun SolsticeFilterChip(
     Row(
         modifier = modifier
             .defaultMinSize(minHeight = if (LocalAdaptiveLayoutInfo.current.isTv) 38.dp else 40.dp)
-            .clip(shape)
-            .background(bgColor, shape)
-            .border(
-                width = 1.dp,
-                color = if (selected) colorScheme.primary else extended.glassBorder,
-                shape = shape,
-            )
             .solsticeTvFocusable(
                 shape = shape,
                 onClick = onClick,
@@ -379,6 +372,13 @@ fun SolsticeFilterChip(
                 showGlowHalo = false,
                 role = Role.Checkbox,
                 interactionSource = interactionSource,
+            )
+            .clip(shape)
+            .background(bgColor, shape)
+            .border(
+                width = 1.dp,
+                color = if (selected) colorScheme.primary else extended.glassBorder,
+                shape = shape,
             )
             .semantics { this.selected = selected }
             .padding(horizontal = 14.dp, vertical = 8.dp),

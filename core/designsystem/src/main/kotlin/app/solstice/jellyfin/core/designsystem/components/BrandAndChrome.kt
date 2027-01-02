@@ -1,5 +1,6 @@
 package app.solstice.jellyfin.core.designsystem.components
 
+import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
@@ -24,14 +25,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -51,7 +54,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -290,6 +299,8 @@ fun SolsticeTopGlassBar(
     userName: String? = null,
     clockText: String? = null,
     activeTabFocusRequester: FocusRequester = remember { FocusRequester() },
+    downFocusRequester: FocusRequester? = null,
+    onRequestFocusDown: (() -> Boolean)? = null,
 ) {
     val layoutInfo = LocalAdaptiveLayoutInfo.current
     val extended = SolsticeTheme.extended
@@ -297,13 +308,13 @@ fun SolsticeTopGlassBar(
     val reducedMotion = LocalReducedMotion.current
 
     val barBackground by animateColorAsState(
-        targetValue = if (isScrolled) extended.glassSurface.copy(alpha = 0.96f) else Color.Transparent,
-        animationSpec = tween(if (reducedMotion) 0 else SolsticeMotion.ScrimDurationMs),
+        targetValue = if (isScrolled) colorScheme.background else Color.Transparent,
+        animationSpec = tween(if (reducedMotion) 0 else 160),
         label = "TopBarBg",
     )
     val borderColor by animateColorAsState(
         targetValue = if (isScrolled) extended.glassBorder else Color.Transparent,
-        animationSpec = tween(if (reducedMotion) 0 else SolsticeMotion.ScrimDurationMs),
+        animationSpec = tween(if (reducedMotion) 0 else 160),
         label = "TopBarBorder",
     )
 
@@ -323,7 +334,15 @@ fun SolsticeTopGlassBar(
                     )
                 },
             )
-            .then(if (!layoutInfo.isTv) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier),
+            .then(
+                if (!layoutInfo.isTv) {
+                    Modifier.windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                    )
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         Row(
             modifier = Modifier
@@ -333,6 +352,25 @@ fun SolsticeTopGlassBar(
                     horizontal = layoutInfo.horizontalSafePadding,
                     vertical = 8.dp,
                 )
+                .onPreviewKeyEvent { keyEvent ->
+                    if (
+                        onRequestFocusDown != null &&
+                        keyEvent.type == KeyEventType.KeyDown &&
+                        (
+                            keyEvent.key == Key.DirectionDown ||
+                                keyEvent.nativeKeyEvent.keyCode == AndroidKeyEvent.KEYCODE_DPAD_DOWN
+                            )
+                    ) {
+                        onRequestFocusDown()
+                    } else {
+                        false
+                    }
+                }
+                .focusProperties {
+                    if (downFocusRequester != null) {
+                        down = downFocusRequester
+                    }
+                }
                 .solsticeFocusGroup(fallback = activeTabFocusRequester),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(if (layoutInfo.isTv) 10.dp else 8.dp),
@@ -449,15 +487,6 @@ private fun TopGlassNavPill(
     Row(
         modifier = modifier
             .defaultMinSize(minHeight = 40.dp)
-            .clip(shape)
-            .background(containerColor, shape)
-            .then(
-                if (selected && !isFocused) {
-                    Modifier.border(1.dp, extended.glassBorder, shape)
-                } else {
-                    Modifier
-                },
-            )
             .solsticeTvFocusable(
                 shape = shape,
                 onClick = onClick,
@@ -468,10 +497,19 @@ private fun TopGlassNavPill(
                 role = Role.Tab,
                 interactionSource = interactionSource,
             )
+            .clip(shape)
+            .background(containerColor, shape)
+            .then(
+                if (selected && !isFocused) {
+                    Modifier.border(1.dp, extended.glassBorder, shape)
+                } else {
+                    Modifier
+                },
+            )
             .semantics { this.selected = selected }
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 13.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (selected) {
             val dotColor = colorScheme.primary
@@ -572,6 +610,7 @@ fun SolsticeCollapsibleSideRail(
     expanded: Boolean = false,
     footerContent: (@Composable () -> Unit)? = null,
 ) {
+    val layoutInfo = LocalAdaptiveLayoutInfo.current
     val extended = SolsticeTheme.extended
     val colorScheme = SolsticeTheme.colorScheme
     val reducedMotion = LocalReducedMotion.current
@@ -589,6 +628,15 @@ fun SolsticeCollapsibleSideRail(
             .width(railWidth)
             .fillMaxHeight()
             .background(extended.glassSurface)
+            .then(
+                if (!layoutInfo.isTv) {
+                    Modifier.windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
+                    )
+                } else {
+                    Modifier
+                },
+            )
             .drawBehind {
                 drawLine(
                     color = extended.glassBorder,
@@ -636,8 +684,6 @@ fun SolsticeCollapsibleSideRail(
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp)
-                    .clip(shape)
-                    .background(bgColor, shape)
                     .solsticeTvFocusable(
                         shape = shape,
                         onClick = { onSelectDestination(destination) },
@@ -648,6 +694,8 @@ fun SolsticeCollapsibleSideRail(
                         role = Role.Tab,
                         interactionSource = interactionSource,
                     )
+                    .clip(shape)
+                    .background(bgColor, shape)
                     .padding(horizontal = 13.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -708,7 +756,9 @@ fun SolsticeMobileBottomBar(
         modifier = modifier
             .fillMaxWidth()
             .background(extended.glassSurface)
-            .windowInsetsPadding(WindowInsets.navigationBars),
+            .windowInsetsPadding(
+                WindowInsets.navigationBars,
+            ),
     ) {
         Box(
             modifier = Modifier

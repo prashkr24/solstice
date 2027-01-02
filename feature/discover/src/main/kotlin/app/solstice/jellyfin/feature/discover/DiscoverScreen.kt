@@ -27,8 +27,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.TravelExplore
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -78,6 +78,8 @@ import java.util.Locale
 @Composable
 fun DiscoverScreen(
     initialTab: SeerrDiscoverTab = SeerrDiscoverTab.DISCOVER,
+    applySystemBarInsets: Boolean = false,
+    showBackButton: Boolean = true,
     onNavigateBack: () -> Unit = {},
     onOpenSeerrDetail: (tmdbId: Int, mediaType: SeerrMediaType) -> Unit = { _, _ -> },
     onOpenSeerrSettings: () -> Unit = {},
@@ -109,7 +111,7 @@ fun DiscoverScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .then(
-                        if (!layoutInfo.isTv) {
+                        if (!layoutInfo.isTv && applySystemBarInsets) {
                             Modifier
                                 .windowInsetsPadding(WindowInsets.statusBars)
                                 .windowInsetsPadding(WindowInsets.navigationBars)
@@ -117,18 +119,20 @@ fun DiscoverScreen(
                             Modifier
                         },
                     )
-                    .padding(horizontal = safeH, vertical = safeV),
+                    .padding(horizontal = safeH, vertical = if (layoutInfo.isTv) safeV else 10.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    SolsticeCircularGlassIconButton(
-                        icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Back",
-                        onClick = onNavigateBack,
-                        size = 44.dp,
-                    )
+                    if (showBackButton) {
+                        SolsticeCircularGlassIconButton(
+                            icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Back",
+                            onClick = onNavigateBack,
+                            size = 44.dp,
+                        )
+                    }
                     SolsticeSectionHeader(title = "Discover", accentPeriod = true)
                 }
                 Box(
@@ -152,7 +156,7 @@ fun DiscoverScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .then(
-                        if (!layoutInfo.isTv) {
+                        if (!layoutInfo.isTv && applySystemBarInsets) {
                             Modifier
                                 .windowInsetsPadding(WindowInsets.statusBars)
                                 .windowInsetsPadding(WindowInsets.navigationBars)
@@ -160,7 +164,10 @@ fun DiscoverScreen(
                             Modifier
                         },
                     ),
-                contentPadding = PaddingValues(top = safeV, bottom = safeV + 32.dp),
+                contentPadding = PaddingValues(
+                    top = if (layoutInfo.isTv) safeV else 10.dp,
+                    bottom = if (layoutInfo.isTv) safeV + 32.dp else 28.dp,
+                ),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 // Header
@@ -173,12 +180,14 @@ fun DiscoverScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        SolsticeCircularGlassIconButton(
-                            icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back",
-                            onClick = onNavigateBack,
-                            size = 44.dp,
-                        )
+                        if (showBackButton) {
+                            SolsticeCircularGlassIconButton(
+                                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Back",
+                                onClick = onNavigateBack,
+                                size = 44.dp,
+                            )
+                        }
                         SolsticeSectionHeader(
                             title = "Discover",
                             accentPeriod = true,
@@ -193,13 +202,13 @@ fun DiscoverScreen(
                             icon = Icons.Rounded.Refresh,
                             contentDescription = "Refresh Discover",
                             onClick = viewModel::refresh,
-                            size = 44.dp,
+                            size = 42.dp,
                         )
-                        SolsticeCircularGlassIconButton(
-                            icon = Icons.Rounded.Settings,
-                            contentDescription = "Seerr Settings",
+                        SolsticeGlassPillButton(
+                            text = if (layoutInfo.isCompactPhone) "Seerr" else "Seerr Config",
+                            icon = Icons.Rounded.Tune,
                             onClick = onOpenSeerrSettings,
-                            size = 44.dp,
+                            height = 40.dp,
                         )
                     }
                 }

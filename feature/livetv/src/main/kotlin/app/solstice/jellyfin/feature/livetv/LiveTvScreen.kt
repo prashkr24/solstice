@@ -16,8 +16,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
@@ -86,6 +87,7 @@ fun LiveTvScreen(
     onPlayItem: (itemId: String) -> Unit,
     modifier: Modifier = Modifier,
     initialTab: LiveTvTab = LiveTvTab.GUIDE,
+    applySystemBarInsets: Boolean = false,
     onNavigateBack: (() -> Unit)? = null,
     viewModel: LiveTvViewModel = hiltViewModel(),
 ) {
@@ -141,6 +143,7 @@ fun LiveTvScreen(
         onConfirmDeleteRecording = viewModel::confirmDeleteRecording,
         onRefresh = { viewModel.loadInitialData(forceRefresh = true) },
         onNavigateBack = onNavigateBack,
+        applySystemBarInsets = applySystemBarInsets,
         modifier = modifier,
     )
 }
@@ -166,6 +169,7 @@ fun LiveTvRecordingsScreen(
     LiveTvScreen(
         onPlayItem = onPlayRecording,
         initialTab = LiveTvTab.RECORDINGS,
+        applySystemBarInsets = true,
         onNavigateBack = onNavigateBack,
         viewModel = viewModel,
         modifier = modifier,
@@ -203,6 +207,7 @@ internal fun LiveTvScreenContent(
     onConfirmDeleteRecording: () -> Unit,
     onRefresh: () -> Unit,
     onNavigateBack: (() -> Unit)?,
+    applySystemBarInsets: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val layoutInfo = LocalAdaptiveLayoutInfo.current
@@ -218,23 +223,29 @@ internal fun LiveTvScreenContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (!layoutInfo.isTv) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier)
+                .then(
+                    if (!layoutInfo.isTv && applySystemBarInsets) {
+                        Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
+                    } else {
+                        Modifier
+                    },
+                )
                 .padding(
-                    top = if (layoutInfo.isTv) layoutInfo.verticalSafePadding else 8.dp,
-                    bottom = if (layoutInfo.isTv) 16.dp else 0.dp,
+                    top = if (layoutInfo.isTv) 4.dp else 10.dp,
+                    bottom = if (layoutInfo.isTv) 6.dp else 0.dp,
                 ),
-            verticalArrangement = Arrangement.spacedBy(if (layoutInfo.isTv) 10.dp else 8.dp),
+            verticalArrangement = Arrangement.spacedBy(if (layoutInfo.isTv) 6.dp else 8.dp),
         ) {
-            // Top Editorial Header + Pulsing LIVE Badge + Clock + Quick Actions
+            // Top Editorial Header + Pulsing LIVE Badge + Quick Actions
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = layoutInfo.horizontalSafePadding)
                     .solsticeFocusGroup(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (layoutInfo.isCompactPhone) 8.dp else 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (layoutInfo.isCompactPhone) 8.dp else 10.dp),
             ) {
-                if (onNavigateBack != null && !layoutInfo.isTv && !layoutInfo.isCompactPhone) {
+                if (onNavigateBack != null && !layoutInfo.isTv && (applySystemBarInsets || !layoutInfo.isCompactPhone)) {
                     SolsticeCircularGlassIconButton(
                         icon = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Back",
@@ -256,45 +267,46 @@ internal fun LiveTvScreenContent(
                     )
                 }
 
-                if (!layoutInfo.isCompactPhone) {
+                // Only show inline clock when Top Glass Bar clock is absent (Tablet / Phone Landscape / standalone Recordings)
+                if (!layoutInfo.isCompactPhone && (!layoutInfo.isTv || applySystemBarInsets)) {
                     Text(
                         text = formatEpgTime(uiState.nowEpochMs),
                         style = SolsticeTheme.typography.labelLarge,
                         color = colorScheme.onSurfaceVariant,
                     )
+                }
 
-                    if (uiState.activeTab == LiveTvTab.GUIDE) {
-                        SolsticeCircularGlassIconButton(
-                            icon = Icons.Rounded.FastRewind,
-                            contentDescription = "Rewind guide 2 hours",
-                            onClick = { onShiftHours(-2) },
-                            size = 40.dp,
-                        )
-                        SolsticeCircularGlassIconButton(
-                            icon = Icons.Rounded.FastForward,
-                            contentDescription = "Advance guide 2 hours",
-                            onClick = { onShiftHours(2) },
-                            size = 40.dp,
-                        )
-                    }
+                if (!layoutInfo.isCompactPhone && uiState.activeTab == LiveTvTab.GUIDE) {
+                    SolsticeCircularGlassIconButton(
+                        icon = Icons.Rounded.FastRewind,
+                        contentDescription = "Rewind guide 2 hours",
+                        onClick = { onShiftHours(-2) },
+                        size = if (layoutInfo.isTv) 36.dp else 40.dp,
+                    )
+                    SolsticeCircularGlassIconButton(
+                        icon = Icons.Rounded.FastForward,
+                        contentDescription = "Advance guide 2 hours",
+                        onClick = { onShiftHours(2) },
+                        size = if (layoutInfo.isTv) 36.dp else 40.dp,
+                    )
                 }
 
                 SolsticeCircularGlassIconButton(
                     icon = Icons.Rounded.Tune,
                     contentDescription = "Guide Options",
                     onClick = { onSetGuideOptionsVisible(true) },
-                    size = 40.dp,
+                    size = if (layoutInfo.isTv) 36.dp else 40.dp,
                 )
 
                 SolsticeCircularGlassIconButton(
                     icon = Icons.Rounded.Refresh,
                     contentDescription = "Refresh Live TV",
                     onClick = onRefresh,
-                    size = 40.dp,
+                    size = if (layoutInfo.isTv) 36.dp else 40.dp,
                 )
             }
 
-            // Primary Pill Tabs: Guide, Channels, Recordings, Schedule / Timers, On Now
+            // Primary Pill Tabs (+ Inline Filters on TV so the 48h EPG grid fits 4+ full channel rows!)
             val orderedTabs = remember {
                 listOf(
                     LiveTvTab.GUIDE to ("Guide" to Icons.Rounded.CalendarMonth),
@@ -304,6 +316,7 @@ internal fun LiveTvScreenContent(
                     LiveTvTab.DVR_SCHEDULE to ("Schedule / Timers" to Icons.Rounded.Schedule),
                 )
             }
+            val showFilters = uiState.activeTab in setOf(LiveTvTab.GUIDE, LiveTvTab.CHANNELS, LiveTvTab.ON_NOW)
 
             LazyRow(
                 modifier = Modifier
@@ -311,6 +324,7 @@ internal fun LiveTvScreenContent(
                     .solsticeFocusGroup(),
                 contentPadding = PaddingValues(horizontal = layoutInfo.horizontalSafePadding),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 items(orderedTabs, key = { it.first.name }) { (tab, labelAndIcon) ->
                     SolsticeFilterChip(
@@ -320,10 +334,64 @@ internal fun LiveTvScreenContent(
                         onClick = { onSelectTab(tab) },
                     )
                 }
+                if (layoutInfo.isTv && showFilters) {
+                    item(key = "tv_tab_filter_divider") {
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp)
+                                .width(1.dp)
+                                .height(22.dp)
+                                .background(extended.glassBorder),
+                        )
+                    }
+                    item(key = "tv_filter_fav") {
+                        SolsticeFilterChip(
+                            label = "Favorites",
+                            leadingIcon = Icons.Rounded.Star,
+                            selected = uiState.filters.favoritesOnly,
+                            onClick = onToggleFavoritesFilter,
+                        )
+                    }
+                    item(key = "tv_filter_hd") {
+                        SolsticeFilterChip(
+                            label = "HD",
+                            leadingIcon = Icons.Rounded.Hd,
+                            selected = uiState.filters.hdOnly,
+                            onClick = onToggleHdFilter,
+                        )
+                    }
+                    item(key = "tv_filter_category") {
+                        val activeCat = uiState.filters.selectedCategory
+                        SolsticeFilterChip(
+                            label = activeCat?.displayLabel() ?: "Categories",
+                            leadingIcon = Icons.Rounded.Category,
+                            selected = activeCat != null,
+                            onClick = { onSetCategorySheetVisible(true) },
+                        )
+                    }
+                    item(key = "tv_filter_indicators") {
+                        SolsticeFilterChip(
+                            label = "Indicators",
+                            leadingIcon = Icons.Rounded.Info,
+                            selected = uiState.filters.showIndicators,
+                            onClick = onToggleShowIndicators,
+                        )
+                    }
+                    if (uiState.filters.activeCount > 0) {
+                        item(key = "tv_filter_clear") {
+                            SolsticeFilterChip(
+                                label = "Clear (${uiState.filters.activeCount})",
+                                leadingIcon = Icons.Rounded.Cancel,
+                                selected = false,
+                                onClick = onClearFilters,
+                            )
+                        }
+                    }
+                }
             }
 
-            // Filter Chips Row (Favorites, HD, Categories, Show Indicators) for Guide / Channels / On Now
-            if (uiState.activeTab in setOf(LiveTvTab.GUIDE, LiveTvTab.CHANNELS, LiveTvTab.ON_NOW)) {
+            // Dedicated Filter Chips Row on Phone / Tablet
+            if (!layoutInfo.isTv && showFilters) {
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()

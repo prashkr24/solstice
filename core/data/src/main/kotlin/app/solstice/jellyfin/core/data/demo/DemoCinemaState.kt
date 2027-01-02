@@ -85,7 +85,9 @@ class DemoCinemaState @Inject constructor() {
     private val _photoFilters = MutableStateFlow<Map<String, VideoFilterConfig>>(emptyMap())
     private var nextRequestId = 200
 
-    fun findItem(itemId: String): MediaItem? = _items.value.firstOrNull { it.id == itemId }
+    fun findItem(itemId: String): MediaItem? =
+        _items.value.firstOrNull { it.id == itemId }
+            ?: DemoCinemaCatalog.demoChannelMediaItem(itemId)
 
     fun setFavorite(itemId: String, favorite: Boolean) {
         _items.update { list ->

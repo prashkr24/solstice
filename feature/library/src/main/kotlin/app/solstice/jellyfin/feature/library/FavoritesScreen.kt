@@ -171,6 +171,7 @@ fun FavoritesScreen(
     onCollectionClick: (collectionId: String, title: String) -> Unit = { _, _ -> },
     onPlaylistClick: (playlistId: String, title: String) -> Unit = { _, _ -> },
     onBack: () -> Unit = {},
+    showBackButton: Boolean = true,
     viewModel: FavoritesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -195,7 +196,7 @@ fun FavoritesScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = layoutInfo.verticalSafePadding),
+                .padding(top = if (layoutInfo.isTv) layoutInfo.verticalSafePadding else 10.dp),
         ) {
             Row(
                 modifier = Modifier
@@ -204,7 +205,7 @@ fun FavoritesScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (!layoutInfo.isTv) {
+                if (!layoutInfo.isTv && showBackButton) {
                     SolsticeCircularGlassIconButton(
                         icon = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Back",
@@ -286,7 +287,7 @@ fun FavoritesScreen(
                                 contentPadding = PaddingValues(
                                     start = layoutInfo.horizontalSafePadding,
                                     end = layoutInfo.horizontalSafePadding,
-                                    bottom = if (layoutInfo.isTv) 48.dp else 96.dp,
+                                    bottom = if (layoutInfo.isTv) 48.dp else 28.dp,
                                 ),
                                 horizontalArrangement = Arrangement.spacedBy(SolsticeTheme.spacing.cardGap),
                                 verticalArrangement = Arrangement.spacedBy(SolsticeTheme.spacing.cardGap + 4.dp),

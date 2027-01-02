@@ -1176,6 +1176,45 @@ object DemoCinemaCatalog {
         return channels to programsByChannel
     }
 
+    /**
+     * Resolves any Demo Live TV channel ID (`ch-101`..`ch-108`) into a playable [MediaItem]
+     * backed by a verified HTTP 200 demo stream so tuning from EPG / On Now / Channels works live.
+     */
+    fun demoChannelMediaItem(channelId: String, nowEpochMs: Long = System.currentTimeMillis()): MediaItem? {
+        val (channels, _) = buildLiveTvChannelsAndPrograms(nowEpochMs)
+        val channel = channels.firstOrNull { it.id == channelId } ?: return null
+        val fallbackStreams = listOf(
+            STREAM_TEARS,
+            STREAM_SINTEL,
+            STREAM_BBB,
+            STREAM_BLAZES,
+            STREAM_ESCAPES,
+            STREAM_ELEPHANT,
+        )
+        val streamIndex = channels.indexOf(channel).coerceAtLeast(0)
+        val streamUrl = fallbackStreams[streamIndex % fallbackStreams.size]
+        val currentTitle = channel.currentProgram?.title ?: channel.name
+        return MediaItem(
+            id = channel.id,
+            serverId = DEMO_SERVER_ID,
+            name = "${channel.name} — $currentTitle",
+            type = MediaType.LIVE_TV_CHANNEL,
+            overview = channel.currentProgram?.overview ?: "Live broadcast on ${channel.name}.",
+            primaryImageUrl = channel.logoUrl,
+            backdropImageUrl = channel.currentProgram?.imageUrl ?: channel.logoUrl,
+            thumbImageUrl = channel.currentProgram?.imageUrl ?: channel.logoUrl,
+            channelNumber = channel.number,
+            channelName = channel.name,
+            mediaSources = buildMediaSources(
+                idPrefix = channel.id,
+                streamUrl = streamUrl,
+                is4k = false,
+                rangeType = VideoRangeType.SDR,
+            ),
+            path = streamUrl,
+        )
+    }
+
     fun initialTimers(nowEpochMs: Long): List<RecordingTimer> = listOf(
         RecordingTimer(
             id = "demo-timer-1",

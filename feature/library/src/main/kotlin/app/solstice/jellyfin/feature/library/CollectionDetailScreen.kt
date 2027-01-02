@@ -6,10 +6,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -237,11 +244,26 @@ fun CollectionDetailScreen(
         enabled = state.ambientGlowEnabled,
     )
 
+    val navBottomInset = if (!layoutInfo.isTv) {
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    } else {
+        0.dp
+    }
+
     SolsticeAmbientCanvas(glowColor = ambientColor, enabled = state.ambientGlowEnabled) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = layoutInfo.verticalSafePadding),
+                .then(
+                    if (!layoutInfo.isTv) {
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                        )
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(top = if (layoutInfo.isTv) layoutInfo.verticalSafePadding else 8.dp),
         ) {
             Row(
                 modifier = Modifier
@@ -319,7 +341,7 @@ fun CollectionDetailScreen(
                     state.separateTypes -> {
                         ProvideSolsticePivotScroll {
                             LazyColumn(
-                                contentPadding = PaddingValues(bottom = if (layoutInfo.isTv) 48.dp else 96.dp),
+                                contentPadding = PaddingValues(bottom = if (layoutInfo.isTv) 48.dp else navBottomInset + 32.dp),
                                 verticalArrangement = Arrangement.spacedBy(SolsticeTheme.spacing.rowGap),
                                 modifier = Modifier.fillMaxSize(),
                             ) {
@@ -359,7 +381,7 @@ fun CollectionDetailScreen(
                                 contentPadding = PaddingValues(
                                     start = layoutInfo.horizontalSafePadding,
                                     end = layoutInfo.horizontalSafePadding,
-                                    bottom = if (layoutInfo.isTv) 48.dp else 96.dp,
+                                    bottom = if (layoutInfo.isTv) 48.dp else navBottomInset + 32.dp,
                                 ),
                                 horizontalArrangement = Arrangement.spacedBy(SolsticeTheme.spacing.cardGap),
                                 verticalArrangement = Arrangement.spacedBy(SolsticeTheme.spacing.cardGap + 4.dp),

@@ -9,8 +9,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -29,13 +38,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination
@@ -191,6 +204,11 @@ private fun SolsticeMainShell(
     var isScrolledPastHero by remember { mutableStateOf(false) }
     var isSideRailExpanded by remember { mutableStateOf(false) }
     var clockText by remember { mutableStateOf<String?>(null) }
+    val homeHeroFocusRequester = remember { FocusRequester() }
+    val homeFocusDownRef = remember { FocusDownHandlerRef() }
+    val registerHomeFocusDown = remember(homeFocusDownRef) {
+        { handler: (() -> Boolean)? -> homeFocusDownRef.handler = handler }
+    }
 
     // Live localized clock for TV Top Bar
     LaunchedEffect(prefs.showClock) {
@@ -286,16 +304,45 @@ private fun SolsticeMainShell(
     val useTopGlassBar = showGlobalChrome && !useSideRail
     val useBottomMobileBar = showGlobalChrome && layoutInfo.isCompactPhone
 
+    val primaryTabLibraryIds = remember(navTargets) {
+        navTargets.mapNotNull { target ->
+            target.id.takeIf { it.startsWith(DEST_LIBRARY_PREFIX) }?.removePrefix(DEST_LIBRARY_PREFIX)
+        }.toSet()
+    }
+    val hasDiscoverTab = remember(navTargets) {
+        navTargets.any { it.id == DEST_DISCOVER }
+    }
+
+    var topBarHeightPx by remember { mutableIntStateOf(0) }
+    LaunchedEffect(useTopGlassBar) {
+        if (!useTopGlassBar) topBarHeightPx = 0
+    }
+
+    val statusTopInset = if (!layoutInfo.isTv) {
+        WindowInsets.safeDrawing.only(WindowInsetsSides.Top).asPaddingValues().calculateTopPadding()
+    } else {
+        0.dp
+    }
+    val navBottomInset = if (!layoutInfo.isTv) {
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    } else {
+        0.dp
+    }
+    val measuredTopBarDp = with(LocalDensity.current) { topBarHeightPx.toDp() }
+
     val isHomeRoute = currentDestination?.hasRoute<AppRoute.Home>() == true
     val topInset = when {
-        !useTopGlassBar -> 0.dp
-        layoutInfo.isTv -> 74.dp
-        else -> 68.dp
+        useTopGlassBar -> {
+            val baseline = statusTopInset + if (layoutInfo.isTv) 74.dp else 59.dp
+            maxOf(baseline, measuredTopBarDp)
+        }
+        !layoutInfo.isTv -> statusTopInset
+        else -> 0.dp
     }
     val bottomInset = when {
-        useBottomMobileBar -> 72.dp
+        useBottomMobileBar -> 0.dp // Mobile bottom bar lives in a dedicated Column slot below NavHost
         layoutInfo.isTv -> 27.dp
-        else -> 16.dp
+        else -> navBottomInset
     }
 
     Box(
@@ -316,39 +363,56 @@ private fun SolsticeMainShell(
                 )
             }
 
-            Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                SolsticeNavHost(
-                    navController = navController,
-                    startDestination = startDestination,
-                    topChromeInset = topInset,
-                    bottomChromeInset = bottomInset,
-                    onScrolledPastHeroChanged = { scrolled ->
-                        isScrolledPastHero = scrolled
-                    },
-                    onAmbientGlowUrlChanged = onAmbientGlowUrlChanged,
-                    onThemeSongUrlChanged = onThemeSongUrlChanged,
-                    onVideoPlaybackActiveChanged = onVideoPlaybackActiveChanged,
-                    onRequestPip = onRequestPip,
-                    modifier = Modifier.fillMaxSize(),
-                )
-
-                if (useTopGlassBar) {
-                    SolsticeTopGlassBar(
-                        destinations = navTargets,
-                        selectedDestinationId = selectedDestId,
-                        onSelectDestination = onSelectNavTarget,
-                        onSearchClick = { navController.navigate(AppRoute.Search()) },
-                        onProfileClick = {
-                            val serverId = (uiState.sessionState as? SessionState.Authenticated)?.server?.id
-                            navController.navigate(AppRoute.UserSelect(serverId = serverId))
+            Column(modifier = Modifier.weight(1f).fillMaxSize()) {
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    SolsticeNavHost(
+                        navController = navController,
+                        startDestination = startDestination,
+                        topChromeInset = topInset,
+                        bottomChromeInset = bottomInset,
+                        primaryTabLibraryIds = primaryTabLibraryIds,
+                        hasDiscoverTab = hasDiscoverTab,
+                        homeHeroFocusRequester = homeHeroFocusRequester,
+                        onRegisterHomeFocusDown = registerHomeFocusDown,
+                        onScrolledPastHeroChanged = { scrolled ->
+                            isScrolledPastHero = scrolled
                         },
-                        onSettingsClick = { navController.navigate(AppRoute.Settings()) },
-                        isScrolled = !isHomeRoute || isScrolledPastHero,
-                        userAvatarUrl = authenticatedUser?.avatarUrl,
-                        userName = authenticatedUser?.name,
-                        clockText = if (prefs.showClock) clockText else null,
-                        modifier = Modifier.align(Alignment.TopCenter),
+                        onAmbientGlowUrlChanged = onAmbientGlowUrlChanged,
+                        onThemeSongUrlChanged = onThemeSongUrlChanged,
+                        onVideoPlaybackActiveChanged = onVideoPlaybackActiveChanged,
+                        onRequestPip = onRequestPip,
+                        modifier = Modifier.fillMaxSize(),
                     )
+
+                    if (useTopGlassBar) {
+                        SolsticeTopGlassBar(
+                            destinations = navTargets,
+                            selectedDestinationId = selectedDestId,
+                            onSelectDestination = onSelectNavTarget,
+                            onSearchClick = { navController.navigate(AppRoute.Search()) },
+                            onProfileClick = {
+                                val serverId = (uiState.sessionState as? SessionState.Authenticated)?.server?.id
+                                navController.navigate(AppRoute.UserSelect(serverId = serverId))
+                            },
+                            onSettingsClick = { navController.navigate(AppRoute.Settings()) },
+                            isScrolled = !isHomeRoute || isScrolledPastHero,
+                            userAvatarUrl = authenticatedUser?.avatarUrl,
+                            userName = authenticatedUser?.name,
+                            clockText = if (prefs.showClock) clockText else null,
+                            downFocusRequester = if (isHomeRoute && !isScrolledPastHero) homeHeroFocusRequester else null,
+                            onRequestFocusDown = if (isHomeRoute) {
+                                {
+                                    homeFocusDownRef.handler?.invoke()
+                                        ?: runCatching { homeHeroFocusRequester.requestFocus() }.isSuccess
+                                }
+                            } else {
+                                null
+                            },
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .onSizeChanged { size -> topBarHeightPx = size.height },
+                        )
+                    }
                 }
 
                 if (useBottomMobileBar) {
@@ -356,7 +420,6 @@ private fun SolsticeMainShell(
                         destinations = navTargets,
                         selectedDestinationId = selectedDestId,
                         onSelectDestination = onSelectNavTarget,
-                        modifier = Modifier.align(Alignment.BottomCenter),
                     )
                 }
             }
@@ -369,7 +432,8 @@ private fun SolsticeMainShell(
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = if (layoutInfo.isTv) 32.dp else 48.dp, start = 24.dp, end = 24.dp),
+                .then(if (!layoutInfo.isTv) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier)
+                .padding(top = if (layoutInfo.isTv) 32.dp else 12.dp, start = 24.dp, end = 24.dp),
         ) {
             val extended = SolsticeTheme.extended
             Box(
@@ -386,6 +450,10 @@ private fun SolsticeMainShell(
             }
         }
     }
+}
+
+private class FocusDownHandlerRef {
+    var handler: (() -> Boolean)? = null
 }
 
 private fun NavDestination?.isPrimaryHubRoute(): Boolean {

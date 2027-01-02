@@ -118,6 +118,7 @@ fun LibraryScreen(
     onPlaylistClick: (playlistId: String, title: String) -> Unit = { _, _ -> },
     onPhotoSlideshowClick: (folderId: String, startItemId: String?) -> Unit = { _, _ -> },
     onBack: () -> Unit = {},
+    showBackButton: Boolean = true,
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(libraryId, collectionType, initialTab, title) {
@@ -169,7 +170,7 @@ fun LibraryScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = layoutInfo.verticalSafePadding),
+                .padding(top = if (layoutInfo.isTv) layoutInfo.verticalSafePadding else 10.dp),
         ) {
             // Editorial Header
             Row(
@@ -179,7 +180,7 @@ fun LibraryScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (!layoutInfo.isTv) {
+                if (!layoutInfo.isTv && showBackButton) {
                     SolsticeCircularGlassIconButton(
                         icon = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Back",
@@ -195,7 +196,7 @@ fun LibraryScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             // Library-Specific Tabs Strip
             if (state.availableTabs.size > 1) {
@@ -560,9 +561,9 @@ private fun LibraryItemsWithAlphaJump(
                         state = gridState,
                         contentPadding = PaddingValues(
                             start = layoutInfo.horizontalSafePadding,
-                            end = 12.dp,
-                            top = 8.dp,
-                            bottom = if (layoutInfo.isTv) 48.dp else 96.dp,
+                            end = if (layoutInfo.isTv) 12.dp else 8.dp,
+                            top = 6.dp,
+                            bottom = if (layoutInfo.isTv) 48.dp else 28.dp,
                         ),
                         horizontalArrangement = Arrangement.spacedBy(SolsticeTheme.spacing.cardGap),
                         verticalArrangement = Arrangement.spacedBy(SolsticeTheme.spacing.cardGap + 4.dp),
@@ -605,9 +606,9 @@ private fun LibraryItemsWithAlphaJump(
                         state = listState,
                         contentPadding = PaddingValues(
                             start = layoutInfo.horizontalSafePadding,
-                            end = 12.dp,
-                            top = 8.dp,
-                            bottom = if (layoutInfo.isTv) 48.dp else 96.dp,
+                            end = if (layoutInfo.isTv) 12.dp else 8.dp,
+                            top = 6.dp,
+                            bottom = if (layoutInfo.isTv) 48.dp else 28.dp,
                         ),
                         verticalArrangement = Arrangement.spacedBy(if (dense) 6.dp else 10.dp),
                         modifier = Modifier.fillMaxSize(),
@@ -634,7 +635,7 @@ private fun LibraryItemsWithAlphaJump(
             onSelectLetter = onAlphaJump,
             modifier = Modifier
                 .fillMaxHeight()
-                .padding(end = if (layoutInfo.isTv) 20.dp else 4.dp, top = 4.dp, bottom = if (layoutInfo.isTv) 32.dp else 80.dp),
+                .padding(end = if (layoutInfo.isTv) 20.dp else 6.dp, top = 4.dp, bottom = if (layoutInfo.isTv) 32.dp else 12.dp),
         )
     }
 }
@@ -701,9 +702,6 @@ private fun LibraryListItemRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(colorScheme.surfaceContainerLow, shape)
-            .border(1.dp, extended.glassBorder, shape)
             .solsticeTvFocusable(
                 shape = shape,
                 onClick = onClick,
@@ -715,6 +713,9 @@ private fun LibraryListItemRow(
                 showGlowHalo = false,
                 role = Role.Button,
             )
+            .clip(shape)
+            .background(colorScheme.surfaceContainerLow, shape)
+            .border(1.dp, extended.glassBorder, shape)
             .padding(horizontal = 12.dp, vertical = if (dense) 8.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -796,7 +797,7 @@ private fun RecommendedTabContent(
         LazyColumn(
             contentPadding = PaddingValues(
                 top = 8.dp,
-                bottom = if (layoutInfo.isTv) 48.dp else 96.dp,
+                bottom = if (layoutInfo.isTv) 48.dp else 28.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(SolsticeTheme.spacing.rowGap),
             modifier = Modifier.fillMaxSize(),
@@ -883,8 +884,10 @@ private fun CategoryTilesGrid(
     LazyVerticalGrid(
         columns = GridCells.Fixed(cols),
         contentPadding = PaddingValues(
-            horizontal = layoutInfo.horizontalSafePadding,
-            vertical = 8.dp,
+            start = layoutInfo.horizontalSafePadding,
+            end = layoutInfo.horizontalSafePadding,
+            top = 8.dp,
+            bottom = if (layoutInfo.isTv) 48.dp else 28.dp,
         ),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -919,28 +922,70 @@ private fun AlphaJumpBar(
     val extended = SolsticeTheme.extended
     var barHeightPx by remember { mutableStateOf(1) }
 
-    val letters = remember(layoutInfo.isTv) { ALPHA_LETTERS }
+    val letters = remember { ALPHA_LETTERS }
+
+    if (layoutInfo.isTv) {
+        // Scrollable 10-foot A–Z rail with readable 28dp circular targets (never vertically crushed)
+        LazyColumn(
+            modifier = modifier
+                .width(42.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(extended.glassSurface.copy(alpha = 0.78f))
+                .border(1.dp, extended.glassBorder, RoundedCornerShape(18.dp))
+                .solsticeFocusGroup(),
+            contentPadding = PaddingValues(vertical = 6.dp, horizontal = 5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            items(letters, key = { it.toString() }) { letter ->
+                val selected = activeLetter == letter
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .solsticeTvFocusable(
+                            shape = CircleShape,
+                            onClick = { onSelectLetter(letter) },
+                            focusedScale = 1.15f,
+                            ringWidth = 2.dp,
+                            ringGap = 1.dp,
+                            showGlowHalo = false,
+                            role = Role.Button,
+                        )
+                        .clip(CircleShape)
+                        .background(
+                            if (selected) colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
+                            CircleShape,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = letter.toString(),
+                        style = SolsticeTheme.typography.labelMedium.copy(
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+                        ),
+                        color = if (selected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        return
+    }
 
     Column(
         modifier = modifier
-            .width(if (layoutInfo.isTv) 34.dp else 26.dp)
+            .width(26.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(extended.glassSurface.copy(alpha = 0.72f))
             .border(1.dp, extended.glassBorder, RoundedCornerShape(16.dp))
             .onSizeChanged { barHeightPx = it.height.coerceAtLeast(1) }
-            .then(
-                if (!layoutInfo.isTv) {
-                    Modifier.pointerInput(letters) {
-                        detectVerticalDragGestures { change, _ ->
-                            val frac = (change.position.y / barHeightPx.toFloat()).coerceIn(0f, 0.999f)
-                            val index = (frac * letters.size).toInt().coerceIn(0, letters.lastIndex)
-                            onSelectLetter(letters[index])
-                        }
-                    }
-                } else {
-                    Modifier.solsticeFocusGroup()
-                },
-            )
+            .pointerInput(letters) {
+                detectVerticalDragGestures { change, _ ->
+                    val frac = (change.position.y / barHeightPx.toFloat()).coerceIn(0f, 0.999f)
+                    val index = (frac * letters.size).toInt().coerceIn(0, letters.lastIndex)
+                    onSelectLetter(letters[index])
+                }
+            }
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceEvenly,
@@ -952,8 +997,6 @@ private fun AlphaJumpBar(
                     .weight(1f)
                     .fillMaxWidth()
                     .padding(horizontal = 2.dp)
-                    .clip(CircleShape)
-                    .background(if (selected) colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent, CircleShape)
                     .solsticeTvFocusable(
                         shape = CircleShape,
                         onClick = { onSelectLetter(letter) },
@@ -962,13 +1005,15 @@ private fun AlphaJumpBar(
                         ringGap = 1.dp,
                         showGlowHalo = false,
                         role = Role.Button,
-                    ),
+                    )
+                    .clip(CircleShape)
+                    .background(if (selected) colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = letter.toString(),
                     style = SolsticeTheme.typography.labelMedium.copy(
-                        fontSize = if (layoutInfo.isTv) 10.sp else 9.sp,
+                        fontSize = 9.sp,
                         fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
                     ),
                     color = if (selected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,

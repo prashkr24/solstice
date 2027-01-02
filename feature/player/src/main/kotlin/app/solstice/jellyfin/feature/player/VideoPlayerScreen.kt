@@ -13,20 +13,31 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -51,6 +62,7 @@ import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -63,6 +75,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,6 +95,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
@@ -181,6 +197,7 @@ fun VideoPlayerRoute(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @UnstableApi
 @Composable
 fun VideoPlayerScreen(
@@ -207,6 +224,23 @@ fun VideoPlayerScreen(
 
     val playPauseFocus = remember { FocusRequester() }
     val skipPillFocus = remember { FocusRequester() }
+
+    // True fullscreen immersive mode on Phone/Tablet during playback; restore bars on exit or PiP
+    DisposableEffect(activity, layoutInfo.isTv, isInPip) {
+        val window = activity?.window
+        if (window != null && !layoutInfo.isTv && !isInPip) {
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose {
+            if (window != null && !layoutInfo.isTv) {
+                WindowCompat.getInsetsController(window, window.decorView)
+                    .show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+    }
 
     fun bumpControls() {
         controlsVisible = true
@@ -474,6 +508,15 @@ fun VideoPlayerScreen(
                 stats = uiState.playbackStats,
                 modifier = Modifier
                     .align(Alignment.TopStart)
+                    .then(
+                        if (!layoutInfo.isTv) {
+                            Modifier.windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Start),
+                            )
+                        } else {
+                            Modifier
+                        },
+                    )
                     .padding(
                         start = layoutInfo.horizontalSafePadding,
                         top = if (controlsVisible) 88.dp else layoutInfo.verticalSafePadding,
@@ -524,6 +567,15 @@ fun VideoPlayerScreen(
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .then(
+                    if (!layoutInfo.isTv) {
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.End),
+                        )
+                    } else {
+                        Modifier
+                    },
+                )
                 .padding(
                     end = layoutInfo.horizontalSafePadding,
                     bottom = if (controlsVisible) 156.dp else 44.dp,
@@ -547,6 +599,15 @@ fun VideoPlayerScreen(
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .then(
+                    if (!layoutInfo.isTv) {
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.End),
+                        )
+                    } else {
+                        Modifier
+                    },
+                )
                 .padding(
                     end = layoutInfo.horizontalSafePadding,
                     bottom = if (controlsVisible) 156.dp else 40.dp,
@@ -568,6 +629,13 @@ fun VideoPlayerScreen(
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.TopCenter)
+                .then(
+                    if (!layoutInfo.isTv) {
+                        Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                    } else {
+                        Modifier
+                    },
+                )
                 .padding(top = layoutInfo.verticalSafePadding + 12.dp),
         ) {
             Box(
@@ -593,6 +661,13 @@ fun VideoPlayerScreen(
                 onClick = { isTouchLocked = false },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
+                    .then(
+                        if (!layoutInfo.isTv) {
+                            Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                        } else {
+                            Modifier
+                        },
+                    )
                     .padding(bottom = 32.dp),
             )
         }
@@ -614,6 +689,15 @@ fun VideoPlayerScreen(
                             Brush.verticalGradient(
                                 listOf(Color.Black.copy(alpha = 0.85f), Color.Transparent),
                             ),
+                        )
+                        .then(
+                            if (!layoutInfo.isTv) {
+                                Modifier.windowInsetsPadding(
+                                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                                )
+                            } else {
+                                Modifier
+                            },
                         )
                         .padding(
                             horizontal = layoutInfo.horizontalSafePadding,
@@ -696,6 +780,15 @@ fun VideoPlayerScreen(
                                 listOf(Color.Transparent, Color.Black.copy(alpha = 0.92f)),
                             ),
                         )
+                        .then(
+                            if (!layoutInfo.isTv) {
+                                Modifier.windowInsetsPadding(
+                                    WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                                )
+                            } else {
+                                Modifier
+                            },
+                        )
                         .padding(
                             horizontal = layoutInfo.horizontalSafePadding,
                             vertical = layoutInfo.verticalSafePadding,
@@ -712,20 +805,19 @@ fun VideoPlayerScreen(
                         )
                     }
 
-                    // Scrub Bar + Timestamps
+                    // Scrub Bar + Timestamps (sleek continuous cinema bar without M3 detached thumb/stop-dot)
                     val durationMs = uiState.playbackState.durationMs.coerceAtLeast(1L)
                     val displayPos = uiState.effectivePositionMs.coerceIn(0L, durationMs)
+                    val progressFraction = (displayPos.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Slider(
-                            value = displayPos.toFloat(),
-                            onValueChange = { viewModel.onScrubPreview(it.toLong()) },
-                            onValueChangeFinished = { viewModel.commitScrub() },
-                            valueRange = 0f..durationMs.toFloat(),
-                            colors = SliderDefaults.colors(
-                                thumbColor = SolsticeTheme.colorScheme.primary,
-                                activeTrackColor = SolsticeTheme.colorScheme.primary,
-                                inactiveTrackColor = Color.White.copy(alpha = 0.25f),
-                            ),
+                        SolsticeCinemaScrubBar(
+                            progress = progressFraction,
+                            onSeekFraction = { frac ->
+                                viewModel.onScrubPreview((frac * durationMs).toLong())
+                            },
+                            onSeekFinished = { viewModel.commitScrub() },
+                            trackHeight = 6.dp,
+                            thumbSize = 16.dp,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Row(
@@ -796,6 +888,15 @@ fun VideoPlayerScreen(
 
                         // Right: Quick Drawers (Tracks, Speed/Aspect, Chapters, Filters, Quality, External)
                         Row(
+                            modifier = Modifier
+                                .padding(start = 8.dp)
+                                .then(
+                                    if (layoutInfo.isCompactPhone) {
+                                        Modifier.horizontalScroll(rememberScrollState())
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
@@ -876,6 +977,73 @@ fun VideoPlayerScreen(
                 onLaunchExternalPlayer = { viewModel.launchWithExternalPlayer(it) },
             )
         }
+    }
+}
+
+@Composable
+internal fun SolsticeCinemaScrubBar(
+    progress: Float,
+    onSeekFraction: (Float) -> Unit,
+    onSeekFinished: () -> Unit,
+    trackHeight: androidx.compose.ui.unit.Dp = 6.dp,
+    thumbSize: androidx.compose.ui.unit.Dp = 16.dp,
+    modifier: Modifier = Modifier,
+) {
+    val clampedProgress = progress.coerceIn(0f, 1f)
+    val accent = SolsticeTheme.colorScheme.primary
+    val currentOnSeek by rememberUpdatedState(onSeekFraction)
+    val currentOnFinished by rememberUpdatedState(onSeekFinished)
+    BoxWithConstraints(
+        modifier = modifier
+            .height(34.dp)
+            .pointerInput(Unit) {
+                detectTapGestures { offset ->
+                    val widthPx = size.width.toFloat().coerceAtLeast(1f)
+                    currentOnSeek((offset.x / widthPx).coerceIn(0f, 1f))
+                    currentOnFinished()
+                }
+            }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        val widthPx = size.width.toFloat().coerceAtLeast(1f)
+                        currentOnSeek((offset.x / widthPx).coerceIn(0f, 1f))
+                    },
+                    onHorizontalDrag = { change, _ ->
+                        change.consume()
+                        val widthPx = size.width.toFloat().coerceAtLeast(1f)
+                        currentOnSeek((change.position.x / widthPx).coerceIn(0f, 1f))
+                    },
+                    onDragEnd = { currentOnFinished() },
+                    onDragCancel = { currentOnFinished() },
+                )
+            },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        val travelWidth = (maxWidth - thumbSize).coerceAtLeast(0.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(trackHeight)
+                .clip(RoundedCornerShape(trackHeight / 2))
+                .background(Color.White.copy(alpha = 0.26f)),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(clampedProgress)
+                    .height(trackHeight)
+                    .clip(RoundedCornerShape(trackHeight / 2))
+                    .background(accent),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .offset(x = travelWidth * clampedProgress)
+                .size(thumbSize)
+                .clip(CircleShape)
+                .background(accent)
+                .border(2.dp, Color.Black.copy(alpha = 0.7f), CircleShape),
+        )
     }
 }
 

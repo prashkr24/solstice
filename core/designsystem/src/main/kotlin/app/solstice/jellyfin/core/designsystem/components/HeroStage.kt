@@ -169,12 +169,14 @@ fun SolsticeHeroStage(
         else -> 490.dp
     }
 
+    // NOTE: Do NOT attach solsticeFocusGroup on the full-bleed Box (y=0..396dp), because it
+    // overlaps SolsticeTopGlassBar (y=0..67dp) and causes Compose 2D focus search to reject DOWN
+    // from the Top Bar. Attach focusGroup strictly on the bottom CTA & filmstrip rows below!
     val stageModifier = modifier
         .fillMaxWidth()
         .height(resolvedHeight)
         .background(SolsticeTheme.colorScheme.background)
         .onFocusChanged { isHeroFocused = it.hasFocus }
-        .solsticeFocusGroup(fallback = primaryActionFocusRequester)
 
     if (layoutInfo.isCompactPhone) {
         MobileHeroStageContent(
@@ -373,7 +375,7 @@ private fun PanoramicHeroStageContent(
                             text = item.overview,
                             style = SolsticeTheme.typography.bodyLarge,
                             color = colorScheme.onBackground.copy(alpha = 0.85f),
-                            maxLines = 2,
+                            maxLines = 3,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -381,6 +383,7 @@ private fun PanoramicHeroStageContent(
             }
 
             Row(
+                modifier = Modifier.solsticeFocusGroup(fallback = primaryActionFocusRequester),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -409,7 +412,8 @@ private fun PanoramicHeroStageContent(
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = layoutInfo.horizontalSafePadding, bottom = 26.dp),
+                    .padding(end = layoutInfo.horizontalSafePadding, bottom = 26.dp)
+                    .solsticeFocusGroup(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -698,15 +702,6 @@ private fun HeroFilmstripThumb(
             .width(thumbWidth)
             .aspectRatio(1.46f)
             .alpha(if (isActive || isFocused) 1f else 0.62f)
-            .clip(shape)
-            .background(colorScheme.surfaceContainerHigh, shape)
-            .then(
-                if (isActive && !isFocused) {
-                    Modifier.border(2.dp, colorScheme.primary, shape)
-                } else {
-                    Modifier
-                },
-            )
             .solsticeTvFocusable(
                 shape = shape,
                 onClick = onClick,
@@ -716,6 +711,15 @@ private fun HeroFilmstripThumb(
                 showGlowHalo = false,
                 role = Role.Tab,
                 interactionSource = interactionSource,
+            )
+            .clip(shape)
+            .background(colorScheme.surfaceContainerHigh, shape)
+            .then(
+                if (isActive && !isFocused) {
+                    Modifier.border(2.dp, colorScheme.primary, shape)
+                } else {
+                    Modifier
+                },
             ),
     ) {
         if (!imageUrl.isNullOrBlank()) {

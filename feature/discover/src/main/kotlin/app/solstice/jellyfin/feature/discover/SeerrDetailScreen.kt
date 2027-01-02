@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -37,12 +38,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -94,6 +98,8 @@ fun SeerrDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val layoutInfo = LocalAdaptiveLayoutInfo.current
     val primaryActionFocus = remember { FocusRequester() }
+    val listState = rememberLazyListState()
+    var isHeroFocused by remember { mutableStateOf(true) }
 
     LaunchedEffect(tmdbId, mediaType) {
         viewModel.load(tmdbId, mediaType)
@@ -109,7 +115,19 @@ fun SeerrDetailScreen(
 
     LaunchedEffect(details != null) {
         if (details != null && layoutInfo.isTv) {
+            isHeroFocused = true
+            listState.scrollToItem(0, 0)
             runCatching { primaryActionFocus.requestFocus() }
+        }
+    }
+
+    LaunchedEffect(layoutInfo.isTv, isHeroFocused) {
+        if (
+            layoutInfo.isTv &&
+            isHeroFocused &&
+            (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0)
+        ) {
+            listState.animateScrollToItem(0, 0)
         }
     }
 
@@ -122,8 +140,15 @@ fun SeerrDetailScreen(
         glowAlpha = 0.22f,
         enabled = uiState.ambientBackdropGlow,
     ) {
-        ProvideSolsticePivotScroll(parentFraction = 0.26f) {
+        ProvideSolsticePivotScroll(
+            parentFraction = 0.26f,
+            shouldPinToTop = { _, _, _ -> layoutInfo.isTv && isHeroFocused },
+            pinnedScrollDistance = {
+                if (listState.firstVisibleItemIndex == 0) -listState.firstVisibleItemScrollOffset.toFloat() else 0f
+            },
+        ) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .then(
@@ -186,22 +211,24 @@ fun SeerrDetailScreen(
                     details != null -> {
                         // Hero Backdrop + Metadata + Actions
                         item(key = "seerr_hero") {
-                            SeerrDetailHeroStage(
-                                details = details,
-                                isSubmitting = uiState.isSubmittingAction,
-                                feedbackMessage = uiState.feedbackMessage,
-                                feedbackIsError = uiState.feedbackIsError,
-                                primaryFocus = primaryActionFocus,
-                                onNavigateBack = onNavigateBack,
-                                onOpenInJellyfin = onOpenInJellyfin,
-                                onRequestHd = { viewModel.submitQuickRequest(is4k = false) },
-                                onRequest4k = { viewModel.submitQuickRequest(is4k = true) },
-                                onOpenAdvanced = { viewModel.openAdvancedRequestSheet(is4k = false) },
-                                onCancelRequest = viewModel::cancelRequest,
-                                onToggleBlocklist = viewModel::toggleBlocklist,
-                                onRetry = { viewModel.load(tmdbId, mediaType, force = true) },
-                                onDismissFeedback = viewModel::dismissFeedback,
-                            )
+                            Box(modifier = Modifier.onFocusChanged { isHeroFocused = it.hasFocus }) {
+                                SeerrDetailHeroStage(
+                                    details = details,
+                                    isSubmitting = uiState.isSubmittingAction,
+                                    feedbackMessage = uiState.feedbackMessage,
+                                    feedbackIsError = uiState.feedbackIsError,
+                                    primaryFocus = primaryActionFocus,
+                                    onNavigateBack = onNavigateBack,
+                                    onOpenInJellyfin = onOpenInJellyfin,
+                                    onRequestHd = { viewModel.submitQuickRequest(is4k = false) },
+                                    onRequest4k = { viewModel.submitQuickRequest(is4k = true) },
+                                    onOpenAdvanced = { viewModel.openAdvancedRequestSheet(is4k = false) },
+                                    onCancelRequest = viewModel::cancelRequest,
+                                    onToggleBlocklist = viewModel::toggleBlocklist,
+                                    onRetry = { viewModel.load(tmdbId, mediaType, force = true) },
+                                    onDismissFeedback = viewModel::dismissFeedback,
+                                )
+                            }
                         }
 
                         // Seasons Row (for TV)

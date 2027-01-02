@@ -14,12 +14,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -246,6 +251,15 @@ fun PhotoSlideshowScreen(
                                         listOf(Color.Black.copy(alpha = 0.8f), Color.Transparent),
                                     ),
                                 )
+                                .then(
+                                    if (!layoutInfo.isTv) {
+                                        Modifier.windowInsetsPadding(
+                                            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                                        )
+                                    } else {
+                                        Modifier
+                                    },
+                                )
                                 .padding(
                                     horizontal = layoutInfo.horizontalSafePadding,
                                     vertical = layoutInfo.verticalSafePadding,
@@ -301,6 +315,15 @@ fun PhotoSlideshowScreen(
                                     Brush.verticalGradient(
                                         listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)),
                                     ),
+                                )
+                                .then(
+                                    if (!layoutInfo.isTv) {
+                                        Modifier.windowInsetsPadding(
+                                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                                        )
+                                    } else {
+                                        Modifier
+                                    },
                                 )
                                 .padding(
                                     horizontal = layoutInfo.horizontalSafePadding,
@@ -358,6 +381,7 @@ private fun PhotoFilterDrawer(
     onReset: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val layoutInfo = LocalAdaptiveLayoutInfo.current
     val colorScheme = SolsticeTheme.colorScheme
     val extended = SolsticeTheme.extended
     val shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp)
@@ -373,6 +397,7 @@ private fun PhotoFilterDrawer(
                 .clip(shape)
                 .background(colorScheme.surface, shape)
                 .border(1.dp, extended.glassBorder, shape)
+                .then(if (!layoutInfo.isTv) Modifier.windowInsetsPadding(WindowInsets.safeDrawing) else Modifier)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

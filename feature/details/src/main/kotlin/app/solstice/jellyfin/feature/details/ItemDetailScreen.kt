@@ -11,18 +11,26 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -60,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -150,6 +159,8 @@ fun ItemDetailScreen(
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     val primaryActionFocus = remember { FocusRequester() }
+    val detailListState = rememberLazyListState()
+    var isHeroFocused by remember { mutableStateOf(true) }
 
     // Theme song lifecycle hook: plays subtle theme audio respecting ThemeSongVolume and stops cleanly on exit
     LaunchedEffect(state.activeThemeSongUrl, state.appearance.playThemeSongs) {
@@ -182,7 +193,19 @@ fun ItemDetailScreen(
 
     LaunchedEffect(item?.id) {
         if (item != null && layoutInfo.isTv) {
+            isHeroFocused = true
+            detailListState.scrollToItem(0, 0)
             runCatching { primaryActionFocus.requestFocus() }
+        }
+    }
+
+    LaunchedEffect(layoutInfo.isTv, isHeroFocused) {
+        if (
+            layoutInfo.isTv &&
+            isHeroFocused &&
+            (detailListState.firstVisibleItemIndex > 0 || detailListState.firstVisibleItemScrollOffset > 0)
+        ) {
+            detailListState.animateScrollToItem(0, 0)
         }
     }
 
@@ -195,6 +218,17 @@ fun ItemDetailScreen(
         }
     }
 
+    val statusTopInset = if (!layoutInfo.isTv) {
+        WindowInsets.safeDrawing.only(WindowInsetsSides.Top).asPaddingValues().calculateTopPadding()
+    } else {
+        0.dp
+    }
+    val navBottomInset = if (!layoutInfo.isTv) {
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    } else {
+        0.dp
+    }
+
     SolsticeAmbientCanvas(
         glowColor = ambientColor,
         enabled = state.appearance.ambientBackdropGlow,
@@ -204,6 +238,7 @@ fun ItemDetailScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .then(if (!layoutInfo.isTv) Modifier.windowInsetsPadding(WindowInsets.safeDrawing) else Modifier)
                         .padding(
                             horizontal = layoutInfo.horizontalSafePadding,
                             vertical = layoutInfo.verticalSafePadding + 24.dp,
@@ -222,6 +257,7 @@ fun ItemDetailScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .then(if (!layoutInfo.isTv) Modifier.windowInsetsPadding(WindowInsets.safeDrawing) else Modifier)
                         .padding(layoutInfo.horizontalSafePadding),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -234,23 +270,38 @@ fun ItemDetailScreen(
                 val extended = SolsticeTheme.extended
                 val activeSource = state.activeMediaSource
                 val techBadges = remember(item, activeSource) { buildDetailTechBadges(item, activeSource) }
+                val validChapters = remember(item.chapters, item.runTimeTicks, item.mediaSources) { item.validChapters }
                 val isMusic = item.type == MediaType.MUSIC_ALBUM || item.type == MediaType.MUSIC_ARTIST || item.type == MediaType.AUDIO
                 val isSeries = item.type == MediaType.SERIES
 
-                ProvideSolsticePivotScroll {
+                ProvideSolsticePivotScroll(
+                    shouldPinToTop = { _, _, _ -> layoutInfo.isTv && isHeroFocused },
+                    pinnedScrollDistance = {
+                        if (detailListState.firstVisibleItemIndex == 0) {
+                            -detailListState.firstVisibleItemScrollOffset.toFloat()
+                        } else {
+                            0f
+                        }
+                    },
+                ) {
                     LazyColumn(
+                        state = detailListState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = if (layoutInfo.isTv) 56.dp else 104.dp),
+                        contentPadding = PaddingValues(bottom = if (layoutInfo.isTv) 56.dp else navBottomInset + 36.dp),
                         verticalArrangement = Arrangement.spacedBy(SolsticeTheme.spacing.rowGap),
                     ) {
                         // 1. Full-Bleed Feathered Cinema Backdrop + Hero Details Block
                         item(key = "hero") {
-                            Box(modifier = Modifier.fillMaxWidth()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .onFocusChanged { isHeroFocused = it.hasFocus },
+                            ) {
                                 // Panoramic Backdrop
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(if (layoutInfo.isTv) 440.dp else 320.dp),
+                                        .height(if (layoutInfo.isTv) 440.dp else 300.dp + statusTopInset),
                                 ) {
                                     if (!backdropUrl.isNullOrBlank()) {
                                         AsyncImage(
@@ -277,15 +328,16 @@ fun ItemDetailScreen(
                                             .fillMaxSize()
                                             .background(
                                                 Brush.verticalGradient(
-                                                    0.0f to colorScheme.background.copy(alpha = 0.25f),
-                                                    0.55f to colorScheme.background.copy(alpha = 0.55f),
+                                                    0.0f to colorScheme.background.copy(alpha = 0.58f),
+                                                    0.26f to colorScheme.background.copy(alpha = 0.22f),
+                                                    0.60f to colorScheme.background.copy(alpha = 0.58f),
                                                     1.0f to colorScheme.background,
                                                 ),
                                             ),
                                     )
                                 }
 
-                                // Back button on Mobile/Tablet
+                                // Back button on Mobile/Tablet (clears status bar & display cutout cleanly)
                                 if (!layoutInfo.isTv) {
                                     SolsticeCircularGlassIconButton(
                                         icon = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -294,9 +346,12 @@ fun ItemDetailScreen(
                                         size = 44.dp,
                                         modifier = Modifier
                                             .align(Alignment.TopStart)
+                                            .windowInsetsPadding(
+                                                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Start),
+                                            )
                                             .padding(
                                                 start = layoutInfo.horizontalSafePadding,
-                                                top = layoutInfo.verticalSafePadding + 16.dp,
+                                                top = 8.dp,
                                             ),
                                     )
                                 }
@@ -308,7 +363,7 @@ fun ItemDetailScreen(
                                         .padding(
                                             start = layoutInfo.horizontalSafePadding,
                                             end = layoutInfo.horizontalSafePadding,
-                                            top = if (layoutInfo.isTv) 136.dp else 160.dp,
+                                            top = if (layoutInfo.isTv) 136.dp else statusTopInset + 144.dp,
                                         ),
                                     verticalArrangement = Arrangement.spacedBy(14.dp),
                                 ) {
@@ -649,7 +704,7 @@ fun ItemDetailScreen(
                                                     SolsticeFilterChip(
                                                         label = "Subtitles: ${activeSub?.shortTrackLabel("Sub") ?: "Off"}",
                                                         leadingIcon = Icons.Rounded.Subtitles,
-                                                        selected = activeSub != null,
+                                                        selected = false,
                                                         onClick = { showSubtitlePicker = true },
                                                     )
                                                 }
@@ -657,8 +712,10 @@ fun ItemDetailScreen(
                                         }
                                     }
 
-                                    // Synopsis (expandable)
+                                    // Synopsis (expandable only when long enough to truncate, with visible TV focus ring)
                                     if (!item.overview.isNullOrBlank()) {
+                                        val isExpandable = item.overview!!.length > 220
+                                        val synopsisShape = RoundedCornerShape(10.dp)
                                         Text(
                                             text = item.overview!!,
                                             style = SolsticeTheme.typography.bodyLarge,
@@ -667,9 +724,24 @@ fun ItemDetailScreen(
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier
                                                 .widthIn(max = 780.dp)
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .clickable { expandSynopsis = !expandSynopsis }
-                                                .padding(vertical = 2.dp),
+                                                .then(
+                                                    if (isExpandable) {
+                                                        Modifier
+                                                            .solsticeTvFocusable(
+                                                                shape = synopsisShape,
+                                                                onClick = { expandSynopsis = !expandSynopsis },
+                                                                focusedScale = 1.01f,
+                                                                ringWidth = 2.dp,
+                                                                ringGap = 1.5.dp,
+                                                                showGlowHalo = false,
+                                                                role = Role.Button,
+                                                            )
+                                                            .clip(synopsisShape)
+                                                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                                                    } else {
+                                                        Modifier.padding(vertical = 2.dp)
+                                                    },
+                                                ),
                                         )
                                     }
                                 }
@@ -779,12 +851,12 @@ fun ItemDetailScreen(
                         }
 
                         // 4. Chapters Preview Rail
-                        if (item.chapters.isNotEmpty()) {
+                        if (validChapters.isNotEmpty()) {
                             item(key = "chapters") {
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     SolsticeSectionHeader(
                                         title = "Chapters",
-                                        countText = "${item.chapters.size}",
+                                        countText = "${validChapters.size}",
                                         modifier = Modifier.padding(horizontal = layoutInfo.horizontalSafePadding),
                                     )
                                     LazyRow(
@@ -792,7 +864,7 @@ fun ItemDetailScreen(
                                         horizontalArrangement = Arrangement.spacedBy(SolsticeTheme.spacing.cardGap),
                                         modifier = Modifier.solsticeFocusGroup(),
                                     ) {
-                                        items(item.chapters, key = { "${it.index}_${it.startPositionTicks}" }) { chapter ->
+                                        items(validChapters, key = { "${it.index}_${it.startPositionTicks}" }) { chapter ->
                                             SolsticeBackdropCard(
                                                 title = chapter.name.ifBlank { "Chapter ${chapter.index + 1}" },
                                                 imageUrl = chapter.imageUrl ?: backdropUrl,
@@ -976,6 +1048,7 @@ fun ItemDetailScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
+                    .then(if (!layoutInfo.isTv) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier)
                     .padding(bottom = 24.dp)
                     .clip(RoundedCornerShape(24.dp))
                     .background(SolsticeTheme.colorScheme.surfaceContainerHighest)

@@ -7,13 +7,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.Dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import app.solstice.jellyfin.core.designsystem.adaptive.LocalAdaptiveLayoutInfo
 import app.solstice.jellyfin.core.model.AppRoute
 import app.solstice.jellyfin.core.model.MediaItem
 import app.solstice.jellyfin.core.model.MediaType
@@ -61,7 +64,12 @@ fun SolsticeNavHost(
     onVideoPlaybackActiveChanged: (Boolean) -> Unit,
     onRequestPip: () -> Unit,
     modifier: Modifier = Modifier,
+    primaryTabLibraryIds: Set<String> = emptySet(),
+    hasDiscoverTab: Boolean = false,
+    homeHeroFocusRequester: FocusRequester = remember { FocusRequester() },
+    onRegisterHomeFocusDown: (((() -> Boolean)?) -> Unit)? = null,
 ) {
+    val layoutInfo = LocalAdaptiveLayoutInfo.current
     NavHost(
         navController = navController,
         startDestination = startDestination,
@@ -190,6 +198,8 @@ fun SolsticeNavHost(
                 bottomChromeInset = bottomChromeInset,
                 onScrolledPastHeroChanged = onScrolledPastHeroChanged,
                 onAmbientGlowUrlChanged = onAmbientGlowUrlChanged,
+                heroPrimaryFocusRequester = homeHeroFocusRequester,
+                onRegisterTopBarDownHandler = onRegisterHomeFocusDown,
             )
         }
 
@@ -212,6 +222,7 @@ fun SolsticeNavHost(
                     collectionType = route.collectionType,
                     initialTab = route.initialTab,
                     title = route.title,
+                    showBackButton = !(layoutInfo.isCompactPhone && route.libraryId in primaryTabLibraryIds),
                     onItemClick = { item -> navigateToMediaItem(navController, item) },
                     onPlayItem = { item -> playMediaItem(navController, item) },
                     onCollectionClick = { collectionId, title ->
@@ -280,6 +291,7 @@ fun SolsticeNavHost(
                     .padding(top = topChromeInset, bottom = bottomChromeInset),
             ) {
                 FavoritesScreen(
+                    showBackButton = !layoutInfo.isCompactPhone,
                     onItemClick = { item -> navigateToMediaItem(navController, item) },
                     onPlayItem = { item -> playMediaItem(navController, item) },
                     onPersonClick = { personId, name ->
@@ -395,6 +407,7 @@ fun SolsticeNavHost(
             ) {
                 LiveTvScreen(
                     initialTab = route.initialTab,
+                    applySystemBarInsets = false,
                     onPlayItem = { itemId ->
                         navController.navigate(AppRoute.Player(itemId = itemId))
                     },
@@ -447,6 +460,8 @@ fun SolsticeNavHost(
             ) {
                 DiscoverScreen(
                     initialTab = route.initialTab,
+                    applySystemBarInsets = false,
+                    showBackButton = !hasDiscoverTab,
                     onNavigateBack = { navController.popBackStack() },
                     onOpenSeerrDetail = { tmdbId, mediaType ->
                         navController.navigate(AppRoute.SeerrDetail(tmdbId, mediaType))

@@ -14,14 +14,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -43,6 +46,7 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -192,6 +196,7 @@ fun MusicPlayerScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .then(if (!layoutInfo.isTv) Modifier.windowInsetsPadding(WindowInsets.safeDrawing) else Modifier)
                 .padding(
                     horizontal = layoutInfo.horizontalSafePadding,
                     vertical = layoutInfo.verticalSafePadding,
@@ -321,6 +326,7 @@ fun MusicPlayerScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MusicDeckColumn(
     uiState: MusicPlayerUiState,
@@ -421,19 +427,18 @@ private fun MusicDeckColumn(
             )
         }
 
-        // Scrub bar + tabular timestamps
+        // Scrub bar + tabular timestamps (sleek continuous cinema bar without M3 detached thumb)
         val durationMs = state.durationMs.coerceAtLeast(1L)
         val posMs = state.positionMs.coerceIn(0L, durationMs)
+        val musicProgress = (posMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
         Column(modifier = Modifier.fillMaxWidth()) {
-            Slider(
-                value = posMs.toFloat(),
-                onValueChange = { onSeekTo(it.toLong()) },
-                valueRange = 0f..durationMs.toFloat(),
-                colors = SliderDefaults.colors(
-                    thumbColor = colorScheme.primary,
-                    activeTrackColor = colorScheme.primary,
-                    inactiveTrackColor = Color.White.copy(alpha = 0.22f),
-                ),
+            SolsticeCinemaScrubBar(
+                progress = musicProgress,
+                onSeekFraction = { frac -> onSeekTo((frac * durationMs).toLong()) },
+                onSeekFinished = {},
+                trackHeight = 5.dp,
+                thumbSize = 14.dp,
+                modifier = Modifier.fillMaxWidth(),
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),

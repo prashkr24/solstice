@@ -1,5 +1,6 @@
 package app.solstice.jellyfin.feature.auth
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -147,6 +148,9 @@ fun UserSelectScreen(
     val firstProfileFocus = remember { FocusRequester() }
     val manualLoginFocus = remember { FocusRequester() }
 
+    // Returning Back from UserSelect always lands cleanly on Server Select rather than closing the app
+    BackHandler(onBack = onSwitchServer)
+
     LaunchedEffect(state.users, layoutInfo.isTv) {
         if (layoutInfo.isTv) {
             if (state.users.isNotEmpty()) {
@@ -172,14 +176,13 @@ fun UserSelectScreen(
                         Modifier
                     },
                 )
-                .verticalScroll(rememberScrollState())
                 .padding(
                     horizontal = layoutInfo.horizontalSafePadding,
                     vertical = layoutInfo.verticalSafePadding,
                 ),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(if (layoutInfo.isTv) 14.dp else 18.dp),
         ) {
-            // Top bar with Back / Switch Server & Brand
+            // Pinned top bar with Back / Switch Server & Brand (never scrolls off top edge)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -198,7 +201,14 @@ fun UserSelectScreen(
                 )
             }
 
-            // Server Heading
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(if (layoutInfo.isTv) 16.dp else 20.dp),
+            ) {
+                // Server Heading
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AuthStepMeter(activeStep = 2, totalSteps = 2)
                 Spacer(modifier = Modifier.height(4.dp))
@@ -383,6 +393,7 @@ fun UserSelectScreen(
                     }
                 }
             }
+            }
         }
     }
 }
@@ -407,6 +418,15 @@ private fun UserProfileTile(
         Box(
             modifier = Modifier
                 .size(avatarSize)
+                .solsticeTvFocusable(
+                    shape = CircleShape,
+                    onClick = onClick,
+                    focusedScale = 1.09f,
+                    ringWidth = 2.5.dp,
+                    ringGap = 2.dp,
+                    role = Role.Button,
+                    interactionSource = interactionSource,
+                )
                 .clip(CircleShape)
                 .background(
                     Brush.linearGradient(
@@ -418,16 +438,7 @@ private fun UserProfileTile(
                     ),
                     CircleShape,
                 )
-                .border(1.dp, extended.glassBorder, CircleShape)
-                .solsticeTvFocusable(
-                    shape = CircleShape,
-                    onClick = onClick,
-                    focusedScale = 1.09f,
-                    ringWidth = 2.5.dp,
-                    ringGap = 2.dp,
-                    role = Role.Button,
-                    interactionSource = interactionSource,
-                ),
+                .border(1.dp, extended.glassBorder, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             if (!user.avatarUrl.isNullOrBlank()) {

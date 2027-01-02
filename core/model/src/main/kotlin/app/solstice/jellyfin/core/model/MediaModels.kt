@@ -2,6 +2,9 @@ package app.solstice.jellyfin.core.model
 
 import kotlinx.serialization.Serializable
 
+const val TICKS_PER_MILLISECOND: Long = 10_000L
+const val TICKS_PER_SECOND: Long = 10_000_000L
+
 @Serializable
 enum class MediaType {
     MOVIE,
@@ -158,7 +161,36 @@ data class ChapterInfo(
     val imageUrl: String? = null,
 ) {
     val startPositionMs: Long
-        get() = startPositionTicks / 10_000L
+        get() = startPositionTicks.coerceAtLeast(0L) / TICKS_PER_MILLISECOND
+}
+
+/**
+ * Sanitizes chapter markers returned by Jellyfin servers and embedded media containers:
+ * - Drops negative timestamps and out-of-bounds chapters (`startPositionTicks >= runTimeTicks`),
+ *   preventing malformed container chapters (e.g. `8:20:00` on a `1h 46m` film) from displaying
+ *   bogus timestamps or seeking past EOF.
+ * - Sorts chronologically and deduplicates identical start timestamps.
+ * - Hides a lone `00:00` placeholder chapter when no real subsequent chapters exist.
+ */
+fun sanitizeChapters(
+    chapters: List<ChapterInfo>,
+    runTimeTicks: Long?,
+): List<ChapterInfo> {
+    if (chapters.isEmpty()) return emptyList()
+    val validRuntime = runTimeTicks?.takeIf { it > 0L }
+    val filtered = chapters
+        .filter { ch ->
+            ch.startPositionTicks >= 0L &&
+                (validRuntime == null || ch.startPositionTicks < validRuntime)
+        }
+        .sortedBy { it.startPositionTicks }
+        .distinctBy { it.startPositionTicks }
+    if (filtered.size == 1 && filtered.first().startPositionTicks == 0L) {
+        return emptyList()
+    }
+    return filtered.mapIndexed { displayIdx, ch ->
+        if (ch.name.isBlank()) ch.copy(name = "Chapter ${displayIdx + 1}") else ch
+    }
 }
 
 @Serializable
@@ -309,7 +341,14 @@ data class MediaItem(
     val path: String? = null,
 ) {
     val runTimeMs: Long?
-        get() = runTimeTicks?.div(10_000L)
+        get() = runTimeTicks?.div(TICKS_PER_MILLISECOND)
+
+    val effectiveRunTimeTicks: Long?
+        get() = runTimeTicks?.takeIf { it > 0L }
+            ?: mediaSources.firstNotNullOfOrNull { it.runTimeTicks?.takeIf { r -> r > 0L } }
+
+    val validChapters: List<ChapterInfo>
+        get() = sanitizeChapters(chapters, effectiveRunTimeTicks)
 
     val progressFraction: Float
         get() {

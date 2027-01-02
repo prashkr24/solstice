@@ -15,14 +15,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -124,9 +127,6 @@ fun SolsticeSectionHeader(
                 val pillShape = RoundedCornerShape(20.dp)
                 Row(
                     modifier = Modifier
-                        .clip(pillShape)
-                        .background(colorScheme.surfaceContainer, pillShape)
-                        .border(1.dp, extended.glassBorder, pillShape)
                         .then(
                             if (onLiveBadgeClick != null) {
                                 Modifier.solsticeTvFocusable(
@@ -141,6 +141,9 @@ fun SolsticeSectionHeader(
                                 Modifier
                             },
                         )
+                        .clip(pillShape)
+                        .background(colorScheme.surfaceContainer, pillShape)
+                        .border(1.dp, extended.glassBorder, pillShape)
                         .padding(horizontal = 11.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -159,9 +162,6 @@ fun SolsticeSectionHeader(
             val pillShape = RoundedCornerShape(20.dp)
             Row(
                 modifier = Modifier
-                    .clip(pillShape)
-                    .background(colorScheme.surfaceContainer, pillShape)
-                    .border(1.dp, extended.glassBorder, pillShape)
                     .solsticeTvFocusable(
                         shape = pillShape,
                         onClick = onActionClick,
@@ -171,6 +171,9 @@ fun SolsticeSectionHeader(
                         showGlowHalo = false,
                         role = Role.Button,
                     )
+                    .clip(pillShape)
+                    .background(colorScheme.surfaceContainer, pillShape)
+                    .border(1.dp, extended.glassBorder, pillShape)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -324,7 +327,8 @@ fun SolsticeContextSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 18.dp, end = 18.dp, bottom = 28.dp),
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(start = 18.dp, end = 18.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
@@ -383,8 +387,6 @@ private fun ContextActionRow(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
-            .clip(shape)
-            .background(bgColor, shape)
             .solsticeTvFocusable(
                 shape = shape,
                 onClick = onInvoke,
@@ -395,6 +397,8 @@ private fun ContextActionRow(
                 role = Role.Button,
                 interactionSource = interactionSource,
             )
+            .clip(shape)
+            .background(bgColor, shape)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),

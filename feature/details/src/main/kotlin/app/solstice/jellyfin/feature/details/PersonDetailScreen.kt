@@ -9,12 +9,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -211,16 +218,32 @@ fun PersonDetailScreen(
         enabled = state.ambientGlowEnabled,
     )
 
+    val statusTopInset = if (!layoutInfo.isTv) {
+        WindowInsets.safeDrawing.only(WindowInsetsSides.Top).asPaddingValues().calculateTopPadding()
+    } else {
+        0.dp
+    }
+    val navBottomInset = if (!layoutInfo.isTv) {
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    } else {
+        0.dp
+    }
+
     SolsticeAmbientCanvas(glowColor = ambientColor, enabled = state.ambientGlowEnabled) {
         when {
             state.isLoading && state.person == null -> Column(
-                modifier = Modifier.padding(top = layoutInfo.verticalSafePadding + 24.dp),
+                modifier = Modifier
+                    .then(if (!layoutInfo.isTv) Modifier.windowInsetsPadding(WindowInsets.safeDrawing) else Modifier)
+                    .padding(top = layoutInfo.verticalSafePadding + 24.dp),
             ) {
                 SolsticePosterRowSkeleton(itemCount = layoutInfo.posterGridColumns)
             }
 
             state.errorMessage != null && state.credits.isEmpty() -> Box(
-                modifier = Modifier.fillMaxSize().padding(layoutInfo.horizontalSafePadding),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (!layoutInfo.isTv) Modifier.windowInsetsPadding(WindowInsets.safeDrawing) else Modifier)
+                    .padding(layoutInfo.horizontalSafePadding),
                 contentAlignment = Alignment.Center,
             ) {
                 SolsticeErrorBanner(message = state.errorMessage!!, onRetry = viewModel::refresh)
@@ -231,8 +254,8 @@ fun PersonDetailScreen(
                 ProvideSolsticePivotScroll {
                     LazyColumn(
                         contentPadding = PaddingValues(
-                            top = layoutInfo.verticalSafePadding + 16.dp,
-                            bottom = if (layoutInfo.isTv) 56.dp else 104.dp,
+                            top = if (layoutInfo.isTv) layoutInfo.verticalSafePadding + 16.dp else statusTopInset + 10.dp,
+                            bottom = if (layoutInfo.isTv) 56.dp else navBottomInset + 36.dp,
                         ),
                         verticalArrangement = Arrangement.spacedBy(SolsticeTheme.spacing.rowGap),
                         modifier = Modifier.fillMaxSize(),

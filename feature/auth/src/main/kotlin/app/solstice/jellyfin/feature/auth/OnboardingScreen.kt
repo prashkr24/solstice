@@ -262,6 +262,14 @@ private fun DemoCinemaHighlightCard(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .solsticeTvFocusable(
+                shape = shape,
+                onClick = onClick,
+                enabled = !isLoading,
+                focusedScale = 1.03f,
+                ringColor = colorScheme.primary,
+                role = Role.Button,
+            )
             .clip(shape)
             .background(
                 Brush.linearGradient(
@@ -274,14 +282,6 @@ private fun DemoCinemaHighlightCard(
                 shape,
             )
             .border(1.dp, colorScheme.primary.copy(alpha = 0.45f), shape)
-            .solsticeTvFocusable(
-                shape = shape,
-                onClick = onClick,
-                enabled = !isLoading,
-                focusedScale = 1.03f,
-                ringColor = colorScheme.primary,
-                role = Role.Button,
-            )
             .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -536,9 +536,6 @@ private fun ServerChoiceRow(
             modifier = Modifier
                 .weight(1f)
                 .defaultMinSize(minHeight = 56.dp)
-                .clip(shape)
-                .background(colorScheme.surfaceContainerLow, shape)
-                .border(1.dp, extended.glassBorder, shape)
                 .solsticeTvFocusable(
                     shape = shape,
                     onClick = onClick,
@@ -548,6 +545,9 @@ private fun ServerChoiceRow(
                     showGlowHalo = false,
                     role = Role.Button,
                 )
+                .clip(shape)
+                .background(colorScheme.surfaceContainerLow, shape)
+                .border(1.dp, extended.glassBorder, shape)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),

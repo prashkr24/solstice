@@ -34,6 +34,7 @@ import app.solstice.jellyfin.core.model.TvChannel
 import app.solstice.jellyfin.core.model.TvProgram
 import app.solstice.jellyfin.core.model.UserItemData
 import app.solstice.jellyfin.core.model.VideoRangeType
+import app.solstice.jellyfin.core.model.sanitizeChapters
 import app.solstice.jellyfin.core.network.image.JellyfinImageUrlBuilder
 import app.solstice.jellyfin.core.network.jellyfin.JellyfinVersionPolicy
 import org.jellyfin.sdk.model.api.BaseItemDto
@@ -237,7 +238,9 @@ fun BaseItemDto.toMediaItem(
     }
 
     val mappedSources = mediaSources.orEmpty().map { it.toDomainMediaSource(baseUrl) }
-    val mappedChapters = chapters.orEmpty().mapIndexed { idx, ch ->
+    val effectiveRuntimeTicks = runTimeTicks?.takeIf { it > 0L }
+        ?: mappedSources.firstNotNullOfOrNull { it.runTimeTicks?.takeIf { r -> r > 0L } }
+    val rawChapters = chapters.orEmpty().mapIndexed { idx, ch ->
         ChapterInfo(
             index = idx,
             name = ch.name?.takeIf { it.isNotBlank() } ?: "Chapter ${idx + 1}",
@@ -247,6 +250,7 @@ fun BaseItemDto.toMediaItem(
             },
         )
     }
+    val mappedChapters = sanitizeChapters(rawChapters, effectiveRuntimeTicks)
 
     val mappedTrickplay = trickplay?.entries?.firstOrNull()?.let { (sourceKey, byWidth) ->
         byWidth?.entries?.maxByOrNull { it.key.toIntOrNull() ?: 0 }?.value?.let { info ->

@@ -363,9 +363,6 @@ private fun PinDigitKey(
     Box(
         modifier = modifier
             .size(keySize)
-            .clip(CircleShape)
-            .background(colorScheme.surfaceContainer, CircleShape)
-            .border(1.dp, extended.glassBorder, CircleShape)
             .solsticeTvFocusable(
                 shape = CircleShape,
                 onClick = onClick,
@@ -373,7 +370,10 @@ private fun PinDigitKey(
                 ringWidth = 2.dp,
                 ringGap = 1.5.dp,
                 role = Role.Button,
-            ),
+            )
+            .clip(CircleShape)
+            .background(colorScheme.surfaceContainer, CircleShape)
+            .border(1.dp, extended.glassBorder, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -412,9 +412,6 @@ private fun PinActionKey(
     Box(
         modifier = Modifier
             .size(keySize)
-            .clip(CircleShape)
-            .background(bg, CircleShape)
-            .border(1.dp, if (isPrimary && enabled) colorScheme.primary else extended.glassBorder, CircleShape)
             .solsticeTvFocusable(
                 shape = CircleShape,
                 onClick = onClick,
@@ -423,7 +420,10 @@ private fun PinActionKey(
                 ringWidth = 2.dp,
                 ringGap = 1.5.dp,
                 role = Role.Button,
-            ),
+            )
+            .clip(CircleShape)
+            .background(bg, CircleShape)
+            .border(1.dp, if (isPrimary && enabled) colorScheme.primary else extended.glassBorder, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

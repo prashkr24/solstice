@@ -156,7 +156,7 @@ fun EpgTimelineGuideContent(
         layoutInfo.isTablet -> 148.dp
         else -> 104.dp
     }
-    val rowHeight: Dp = if (layoutInfo.isTv) 66.dp else 62.dp
+    val rowHeight: Dp = if (layoutInfo.isTv) 54.dp else 62.dp
     val slotCount = LiveTvUiState.EPG_WINDOW_HOURS * 2 // 96 x 30-min slots = 48 hours
     val slotWidth = dpPerMinute * 30f
     val totalTimelineWidth = slotWidth * slotCount
@@ -219,7 +219,7 @@ fun EpgTimelineGuideContent(
                     else -> false
                 }
             },
-        verticalArrangement = Arrangement.spacedBy(if (layoutInfo.isTv) 10.dp else 8.dp),
+        verticalArrangement = Arrangement.spacedBy(if (layoutInfo.isTv) 6.dp else 8.dp),
     ) {
         // Top Focused Program Detail Banner (TV default when showHeader is enabled)
         if (uiState.epgPreferences.showHeader && layoutInfo.isTv) {
@@ -379,6 +379,7 @@ private fun EpgTimeRulerRow(
     horizontalScrollState: ScrollState,
     onJumpToNow: () -> Unit,
 ) {
+    val layoutInfo = LocalAdaptiveLayoutInfo.current
     val colorScheme = SolsticeTheme.colorScheme
     val extended = SolsticeTheme.extended
     val zoneId = remember { ZoneId.systemDefault() }
@@ -389,7 +390,7 @@ private fun EpgTimeRulerRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(if (layoutInfo.isTv) 34.dp else 40.dp)
             .background(colorScheme.surfaceContainerLow),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -413,9 +414,6 @@ private fun EpgTimeRulerRow(
             val pillShape = RoundedCornerShape(16.dp)
             Row(
                 modifier = Modifier
-                    .clip(pillShape)
-                    .background(colorScheme.surfaceContainer, pillShape)
-                    .border(1.dp, extended.glassBorder, pillShape)
                     .solsticeTvFocusable(
                         shape = pillShape,
                         onClick = onJumpToNow,
@@ -425,7 +423,10 @@ private fun EpgTimeRulerRow(
                         showGlowHalo = false,
                         role = Role.Button,
                     )
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                    .clip(pillShape)
+                    .background(colorScheme.surfaceContainer, pillShape)
+                    .border(1.dp, extended.glassBorder, pillShape)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
@@ -486,23 +487,17 @@ private fun EpgTimeRulerRow(
                 }
             }
 
-            // Live Now-Line Header Marker
+            // Live Now-Line Bottom Pip (anchored at ruler bottom so it never slices through time labels)
             Box(
                 modifier = Modifier
-                    .offset(x = (nowOffsetDp - 3.dp).coerceAtLeast(0.dp))
-                    .width(6.dp)
+                    .offset(x = (nowOffsetDp - 4.dp).coerceAtLeast(0.dp))
+                    .width(8.dp)
                     .fillMaxHeight(),
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 Box(
                     modifier = Modifier
-                        .width(2.dp)
-                        .fillMaxHeight()
-                        .background(colorScheme.primary),
-                )
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
+                        .size(7.dp)
                         .clip(CircleShape)
                         .background(colorScheme.primary),
                 )
@@ -556,8 +551,7 @@ private fun EpgChannelRow(
                         strokeWidth = 1.dp.toPx(),
                     )
                 }
-                .padding(horizontal = 6.dp, vertical = 5.dp)
-                .clip(channelShape)
+                .padding(horizontal = 6.dp, vertical = 4.dp)
                 .solsticeTvFocusable(
                     shape = channelShape,
                     onClick = onChannelClick,
@@ -568,7 +562,8 @@ private fun EpgChannelRow(
                     showGlowHalo = false,
                     role = Role.Button,
                 )
-                .padding(horizontal = 6.dp, vertical = 4.dp),
+                .clip(channelShape)
+                .padding(horizontal = 6.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -669,14 +664,13 @@ private fun EpgChannelRow(
                 }
             }
 
-            // Live Now-Line Vertical Accent Bar slicing across the row
+            // Subtle Live Now-Line Vertical Hairline behind cell focus rings
             Box(
                 modifier = Modifier
                     .offset(x = nowOffsetDp)
-                    .width(2.dp)
+                    .width(1.5.dp)
                     .fillMaxHeight()
-                    .zIndex(5f)
-                    .background(colorScheme.primary.copy(alpha = 0.85f)),
+                    .background(colorScheme.primary.copy(alpha = 0.45f)),
             )
         }
     }
@@ -714,18 +708,7 @@ private fun EpgProgramCell(
         modifier = modifier
             .width(width)
             .fillMaxHeight()
-            .padding(horizontal = 2.dp, vertical = 4.dp)
-            .clip(shape)
-            .background(baseFill, shape)
-            .border(
-                width = 1.dp,
-                color = when {
-                    isCurrentlyAiring -> colorScheme.primary.copy(alpha = 0.36f)
-                    colorCodePrograms && category != ProgramCategory.OTHER -> accentHue.copy(alpha = 0.32f)
-                    else -> extended.glassBorder.copy(alpha = 0.6f)
-                },
-                shape = shape,
-            )
+            .padding(horizontal = 2.dp, vertical = 3.dp)
             .solsticeTvFocusable(
                 shape = shape,
                 onClick = onClick,
@@ -737,6 +720,17 @@ private fun EpgProgramCell(
                 showGlowHalo = false,
                 role = Role.Button,
                 interactionSource = interactionSource,
+            )
+            .clip(shape)
+            .background(baseFill, shape)
+            .border(
+                width = 1.dp,
+                color = when {
+                    isCurrentlyAiring -> colorScheme.primary.copy(alpha = 0.36f)
+                    colorCodePrograms && category != ProgramCategory.OTHER -> accentHue.copy(alpha = 0.32f)
+                    else -> extended.glassBorder.copy(alpha = 0.6f)
+                },
+                shape = shape,
             ),
     ) {
         // Left category color stripe
@@ -991,16 +985,16 @@ fun FocusedProgramDetailBanner(
                 shape,
             )
             .border(1.dp, extended.glassBorder, shape)
-            .padding(horizontal = if (compact) 12.dp else 16.dp, vertical = if (compact) 10.dp else 12.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (!compact) {
             Box(
                 modifier = Modifier
-                    .width(124.dp)
-                    .height(70.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .width(96.dp)
+                    .height(54.dp)
+                    .clip(RoundedCornerShape(9.dp))
                     .background(colorScheme.surfaceContainerHigh),
                 contentAlignment = Alignment.Center,
             ) {
@@ -1017,7 +1011,7 @@ fun FocusedProgramDetailBanner(
                         imageVector = Icons.Rounded.LiveTv,
                         contentDescription = null,
                         tint = colorScheme.primary,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.size(24.dp),
                     )
                 }
             }
@@ -1025,14 +1019,14 @@ fun FocusedProgramDetailBanner(
 
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (isAiring) {
-                    PulsingLiveDot(dotSize = 6.dp)
+                    PulsingLiveDot(dotSize = 5.dp)
                 }
                 Text(
                     text = buildString {
@@ -1042,12 +1036,15 @@ fun FocusedProgramDetailBanner(
                     style = SolsticeTheme.typography.labelLarge,
                     color = colorScheme.primary,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
                 Text(
                     text = formatEpgRange(program.startEpochMs, program.endEpochMs),
                     style = SolsticeTheme.typography.labelLarge,
                     color = colorScheme.onSurfaceVariant,
                     maxLines = 1,
+                    softWrap = false,
                 )
                 if (category != ProgramCategory.OTHER) {
                     SolsticeTechBadge(
@@ -1067,7 +1064,7 @@ fun FocusedProgramDetailBanner(
                         append(" — ${program.episodeTitle}")
                     }
                 },
-                style = SolsticeTheme.typography.titleLarge,
+                style = SolsticeTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                 color = colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1076,9 +1073,9 @@ fun FocusedProgramDetailBanner(
             if (!compact && !program.overview.isNullOrBlank()) {
                 Text(
                     text = program.overview!!,
-                    style = SolsticeTheme.typography.bodyMedium,
+                    style = SolsticeTheme.typography.bodySmall,
                     color = colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -1094,7 +1091,7 @@ fun FocusedProgramDetailBanner(
                 text = if (compact) "Watch" else "Watch Now",
                 icon = Icons.Rounded.PlayArrow,
                 onClick = onWatchNow,
-                height = if (compact) 42.dp else 44.dp,
+                height = 38.dp,
             )
 
             if (!program.isPlaceholderGap) {
@@ -1108,7 +1105,7 @@ fun FocusedProgramDetailBanner(
                         active = true,
                         enabled = !isBusy,
                         onClick = { onCancelTimer(activeTimerId) },
-                        height = if (compact) 42.dp else 44.dp,
+                        height = 38.dp,
                     )
                 } else {
                     SolsticeGlassPillButton(
@@ -1116,7 +1113,7 @@ fun FocusedProgramDetailBanner(
                         icon = Icons.Rounded.FiberManualRecord,
                         enabled = !isBusy,
                         onClick = onRecordOnce,
-                        height = if (compact) 42.dp else 44.dp,
+                        height = 38.dp,
                     )
                 }
 
@@ -1128,7 +1125,7 @@ fun FocusedProgramDetailBanner(
                             active = true,
                             enabled = !isBusy,
                             onClick = { onCancelSeriesTimer(activeSeriesTimerId) },
-                            height = 44.dp,
+                            height = 38.dp,
                         )
                     } else if (program.isSeries || category == ProgramCategory.SERIES) {
                         SolsticeGlassPillButton(
@@ -1136,7 +1133,7 @@ fun FocusedProgramDetailBanner(
                             icon = Icons.Rounded.Repeat,
                             enabled = !isBusy,
                             onClick = onRecordSeries,
-                            height = 44.dp,
+                            height = 38.dp,
                         )
                     }
                 }
@@ -1148,7 +1145,7 @@ fun FocusedProgramDetailBanner(
                     contentDescription = if (channel.isFavorite) "Remove Favorite Channel" else "Favorite Channel",
                     active = channel.isFavorite,
                     onClick = onToggleFavoriteChannel,
-                    size = 44.dp,
+                    size = 38.dp,
                 )
             }
         }

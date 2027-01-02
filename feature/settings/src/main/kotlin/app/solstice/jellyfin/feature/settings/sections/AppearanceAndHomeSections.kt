@@ -414,10 +414,7 @@ private fun ThemePresetSwatchCard(
 
     Column(
         modifier = Modifier
-            .width(172.dp)
-            .clip(shape)
-            .background(colorScheme.surfaceContainer, shape)
-            .border(width = if (selected) 2.dp else 1.dp, color = borderColor, shape = shape)
+            .width(196.dp)
             .solsticeTvFocusable(
                 shape = shape,
                 onClick = onClick,
@@ -428,6 +425,9 @@ private fun ThemePresetSwatchCard(
                 role = Role.RadioButton,
                 interactionSource = interactionSource,
             )
+            .clip(shape)
+            .background(colorScheme.surfaceContainer, shape)
+            .border(width = if (selected) 2.dp else 1.dp, color = borderColor, shape = shape)
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

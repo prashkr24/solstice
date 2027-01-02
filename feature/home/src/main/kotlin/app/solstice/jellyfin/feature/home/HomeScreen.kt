@@ -42,18 +42,25 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -106,6 +113,8 @@ fun HomeRoute(
     bottomChromeInset: Dp = 24.dp,
     onScrolledPastHeroChanged: ((Boolean) -> Unit)? = null,
     onAmbientGlowUrlChanged: ((String?) -> Unit)? = null,
+    heroPrimaryFocusRequester: FocusRequester = remember { FocusRequester() },
+    onRegisterTopBarDownHandler: (((() -> Boolean)?) -> Unit)? = null,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -145,6 +154,8 @@ fun HomeRoute(
         onSurpriseMe = viewModel::triggerSurpriseMe,
         onQuickContinue = viewModel::triggerQuickContinue,
         onScrolledPastHeroChanged = onScrolledPastHeroChanged,
+        heroPrimaryFocusRequester = heroPrimaryFocusRequester,
+        onRegisterTopBarDownHandler = onRegisterTopBarDownHandler,
         modifier = modifier,
     )
 }
@@ -173,20 +184,49 @@ fun HomeScreen(
     onSurpriseMe: () -> Unit,
     onQuickContinue: () -> Unit,
     onScrolledPastHeroChanged: ((Boolean) -> Unit)? = null,
+    heroPrimaryFocusRequester: FocusRequester = remember { FocusRequester() },
+    onRegisterTopBarDownHandler: (((() -> Boolean)?) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val layoutInfo = LocalAdaptiveLayoutInfo.current
     val appearance = state.preferences.appearance
     val listState = rememberLazyListState()
-    val heroPrimaryFocus = remember { FocusRequester() }
+    val coroutineScope = rememberCoroutineScope()
+    val heroPrimaryFocus = heroPrimaryFocusRequester
+    val feedFocusRequester = remember { FocusRequester() }
     val heroFocusHolder = remember { HeroFocusHolder() }
     var isHeroFocused by remember { mutableStateOf(false) }
     val hasHero = state.heroItems.isNotEmpty()
     val heroPinHeightPx = with(LocalDensity.current) { 404.dp.toPx() }
 
+    // Register deterministic TopBar DPAD_DOWN escape handler so TV focus never traps in SolsticeTopGlassBar
+    DisposableEffect(onRegisterTopBarDownHandler, hasHero, heroPrimaryFocus) {
+        val handler: () -> Boolean = {
+            if (hasHero) {
+                val heroVisible = listState.layoutInfo.visibleItemsInfo.any { it.key == "hero_stage" }
+                if (heroVisible && runCatching { heroPrimaryFocus.requestFocus() }.isSuccess) {
+                    true
+                } else {
+                    coroutineScope.launch {
+                        listState.scrollToItem(0, 0)
+                        withFrameNanos { }
+                        runCatching { heroPrimaryFocus.requestFocus() }
+                    }
+                    true
+                }
+            } else {
+                runCatching { feedFocusRequester.requestFocus() }.isSuccess
+            }
+        }
+        onRegisterTopBarDownHandler?.invoke(handler)
+        onDispose {
+            onRegisterTopBarDownHandler?.invoke(null)
+        }
+    }
+
     val scrolledPastHero by remember {
         derivedStateOf {
-            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 36
+            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 10
         }
     }
 
@@ -227,7 +267,9 @@ fun HomeScreen(
         val feedContent: @Composable () -> Unit = {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .focusRequester(feedFocusRequester),
                 contentPadding = PaddingValues(bottom = bottomChromeInset + 32.dp),
                 verticalArrangement = Arrangement.spacedBy(SolsticeTheme.spacing.rowGap),
             ) {
@@ -408,9 +450,20 @@ fun HomeScreen(
                 feedContent()
             }
         } else {
+            val pullRefreshState = rememberPullToRefreshState()
             PullToRefreshBox(
                 isRefreshing = state.isRefreshing,
                 onRefresh = onRefresh,
+                state = pullRefreshState,
+                indicator = {
+                    PullToRefreshDefaults.Indicator(
+                        state = pullRefreshState,
+                        isRefreshing = state.isRefreshing,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = topChromeInset),
+                    )
+                },
                 modifier = Modifier.fillMaxSize(),
             ) {
                 feedContent()

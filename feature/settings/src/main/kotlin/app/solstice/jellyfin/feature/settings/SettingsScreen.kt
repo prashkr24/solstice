@@ -25,13 +25,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
@@ -60,6 +64,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -412,28 +417,46 @@ private fun SettingsSplitPaneLayout(
             val activeRailFallback = railRequesters[selectedCategory] ?: FocusRequester.Default
 
             ProvideSolsticePivotScroll(parentFraction = 0.35f) {
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .solsticeFocusGroup(fallback = activeRailFallback),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    contentPadding = PaddingValues(vertical = 4.dp),
-                ) {
-                    items(SettingsCategory.entries, key = { it.name }) { category ->
-                        val isSelected = category == selectedCategory
-                        val itemRequester = railRequesters.getValue(category)
-                        SettingsRailItem(
-                            category = category,
-                            selected = isSelected,
-                            onClick = { onSelectCategory(category) },
-                            modifier = Modifier
-                                .focusRequester(itemRequester)
-                                .focusProperties {
-                                    right = detailPaneFocusRequester
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .solsticeFocusGroup(fallback = activeRailFallback),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 14.dp, start = 2.dp, end = 2.dp),
+                    ) {
+                        items(SettingsCategory.entries, key = { it.name }) { category ->
+                            val isSelected = category == selectedCategory
+                            val itemRequester = railRequesters.getValue(category)
+                            SettingsRailItem(
+                                category = category,
+                                selected = isSelected,
+                                onClick = { onSelectCategory(category) },
+                                onFocusGained = {
+                                    if (layoutInfo.isTv && !isSelected) {
+                                        onSelectCategory(category)
+                                    }
                                 },
-                        )
+                                modifier = Modifier
+                                    .focusRequester(itemRequester)
+                                    .focusProperties {
+                                        right = detailPaneFocusRequester
+                                    },
+                            )
+                        }
                     }
+                    // Soft bottom fade gradient so scrolling rail items never flat-slice at the edge
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(18.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, extended.glassSurface),
+                                ),
+                            ),
+                    )
                 }
             }
 
@@ -515,7 +538,7 @@ private fun SettingsSplitPaneLayout(
                         .fillMaxWidth()
                         .focusRequester(detailPaneFocusRequester)
                         .solsticeFocusGroup(),
-                    contentPadding = PaddingValues(top = 2.dp, bottom = 36.dp),
+                    contentPadding = PaddingValues(top = 6.dp, bottom = 56.dp, start = 4.dp, end = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     item(key = selectedCategory.name) {
@@ -577,18 +600,19 @@ private fun SettingsPhoneAdaptiveLayout(
 ) {
     val colorScheme = SolsticeTheme.colorScheme
     val extended = SolsticeTheme.extended
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .windowInsetsPadding(WindowInsets.navigationBars),
+        modifier = Modifier.fillMaxSize(),
     ) {
-        // Compact Phone Top Bar
+        // Compact Phone Top Bar (frosted glass surface seamlessly fills behind status bar / cutout)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(extended.glassSurface)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                )
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -644,7 +668,12 @@ private fun SettingsPhoneAdaptiveLayout(
             if (!isDetail) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 14.dp,
+                        bottom = navBottomInset + 24.dp,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items(SettingsCategory.entries, key = { it.name }) { category ->
@@ -666,7 +695,12 @@ private fun SettingsPhoneAdaptiveLayout(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 14.dp,
+                        bottom = navBottomInset + 28.dp,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     item(key = selectedCategory.name) {
@@ -704,12 +738,13 @@ private fun SettingsRailItem(
     category: SettingsCategory,
     selected: Boolean,
     onClick: () -> Unit,
+    onFocusGained: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = SolsticeTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(13.dp)
 
     val bg by animateColorAsState(
         targetValue = when {
@@ -735,21 +770,22 @@ private fun SettingsRailItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 52.dp)
-            .clip(shape)
-            .background(bg, shape)
+            .defaultMinSize(minHeight = 42.dp)
             .solsticeTvFocusable(
                 shape = shape,
                 onClick = onClick,
-                focusedScale = 1.025f,
+                onFocusChanged = { focused -> if (focused) onFocusGained() },
+                focusedScale = 1.02f,
                 ringWidth = 2.dp,
                 ringGap = 1.5.dp,
                 showGlowHalo = false,
                 role = Role.Tab,
                 interactionSource = interactionSource,
             )
+            .clip(shape)
+            .background(bg, shape)
             .semantics { this.selected = selected }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

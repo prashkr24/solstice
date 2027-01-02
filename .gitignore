@@ -26,3 +26,5 @@ Thumbs.db
 *.log
 *.hprof
 *.tmp
+
+.kotlin/

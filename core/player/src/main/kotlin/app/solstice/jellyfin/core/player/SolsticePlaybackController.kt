@@ -859,7 +859,7 @@ class SolsticePlaybackController @Inject constructor(
                     contentScale = playbackPrefs.globalContentScale,
                     activeSkipSegment = null,
                     nextUpState = null,
-                    chapters = item.chapters,
+                    chapters = item.validChapters,
                     mediaSegments = emptyList(),
                     errorMessage = null,
                 )
